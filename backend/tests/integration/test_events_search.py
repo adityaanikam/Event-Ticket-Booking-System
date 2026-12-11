@@ -116,3 +116,35 @@ def test_EVT_39_inverted_range_is_rejected(client, user_headers, create_event, f
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
     assert found_codes(client.get("/api/events", headers=user_headers)) == ["GIG"]
+
+
+def test_EVT_36_filters_combine_with_and(client, user_headers, create_event):
+    create_event("MATCH", name="Rock Night", category="concert", ticket_price="20.00", days=1)
+    create_event("WRONG_CAT", name="Rock Talk", category="lecture", ticket_price="20.00", days=2)
+    create_event("TOO_DEAR", name="Rock Gala", category="concert", ticket_price="99.00", days=3)
+    create_event("WRONG_NAME", name="Jazz Night", category="concert", ticket_price="20.00", days=4)
+
+    response = search(client, user_headers, name="rock", category="concert", max_price="50.00")
+
+    assert found_codes(response) == ["MATCH"]
+
+
+def test_EVT_42_no_match_returns_empty_list(client, user_headers, create_event):
+    create_event("ROCK", name="Rock Night")
+
+    response = search(client, user_headers, name="opera")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+@pytest.mark.parametrize("field", ["name", "venue", "category"])
+def test_EVT_43_sql_in_text_filters_is_plain_text(client, user_headers, create_event, field):
+    injection = "'; drop table events; --"
+    create_event("PLAIN", name="Rock Night", days=1)
+    create_event("SQL", name=injection, venue=injection, category=injection, days=2)
+
+    response = search(client, user_headers, **{field: injection})
+
+    assert found_codes(response) == ["SQL"]
+    assert found_codes(client.get("/api/events", headers=user_headers)) == ["PLAIN", "SQL"]
