@@ -1,3 +1,6 @@
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime
 
 from sqlalchemy import select
@@ -17,13 +20,21 @@ class EventRepository:
 
     def add(self, event: Event) -> Event:
         """Insert an event. The unique event_code constraint decides duplicates, even in races."""
-        try:
-            with self._session.begin_nested():
-                self._session.add(event)
-        except IntegrityError as error:
-            if _violated_constraint(error) == UNIQUE_EVENT_CODE:
-                raise EventCodeTakenError from error
-            raise
+        with self._unique_event_code():
+            self._session.add(event)
+        return event
+
+    def get(self, event_id: uuid.UUID) -> Event | None:
+        return self._session.get(Event, event_id)
+
+    def update(self, event: Event, **values: object) -> Event:
+        """Change an event in place; the unique event_code constraint decides clashes.
+
+        Values are set inside the savepoint, so a rejected change is expired from the session.
+        """
+        with self._unique_event_code():
+            for field, value in values.items():
+                setattr(event, field, value)
         return event
 
     def list_upcoming(self, now: datetime, filters: EventFilters = NO_FILTERS) -> list[Event]:
@@ -50,6 +61,17 @@ class EventRepository:
         if filters.max_price is not None:
             query = query.where(Event.ticket_price <= filters.max_price)
         return list(self._session.scalars(query.order_by(Event.starts_at, Event.id)))
+
+
+    @contextmanager
+    def _unique_event_code(self) -> Iterator[None]:
+        try:
+            with self._session.begin_nested():
+                yield
+        except IntegrityError as error:
+            if _violated_constraint(error) == UNIQUE_EVENT_CODE:
+                raise EventCodeTakenError from error
+            raise
 
 
 def _violated_constraint(error: IntegrityError) -> str | None:

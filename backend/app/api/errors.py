@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 from app.domain.errors import (
     EmailTakenError,
     EventCodeTakenError,
+    EventNotFoundError,
     ForbiddenError,
     InvalidCredentialsError,
     InvertedRangeError,
@@ -40,6 +41,10 @@ def install_error_handlers(app: FastAPI) -> None:
         return error_response(
             status.HTTP_409_CONFLICT, "EVENT_CODE_TAKEN", "An event with this code already exists."
         )
+
+    @app.exception_handler(EventNotFoundError)
+    def event_not_found(_: Request, __: EventNotFoundError) -> JSONResponse:
+        return error_response(status.HTTP_404_NOT_FOUND, "NOT_FOUND", "Event not found.")
 
     @app.exception_handler(InvalidCredentialsError)
     def invalid_credentials(_: Request, __: InvalidCredentialsError) -> JSONResponse:

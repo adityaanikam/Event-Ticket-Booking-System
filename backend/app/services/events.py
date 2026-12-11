@@ -1,3 +1,4 @@
+import uuid
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -5,6 +6,7 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.clock import Clock
+from app.domain.errors import EventNotFoundError
 from app.domain.events import EventFilters, normalise_category, normalise_event_code
 from app.repositories.events import EventRepository
 from app.repositories.models import Event
@@ -34,6 +36,36 @@ def create_event(session: Session, clock: Clock, new_event: NewEvent) -> Event:
             seats_available=new_event.seats_available,
             created_at=now,
         )
+    )
+    session.commit()
+    return event
+
+
+@dataclass(frozen=True)
+class EventChanges:
+    """D-22: a full replacement of the editable fields. Seats are not editable here (D-23)."""
+
+    event_code: str
+    name: str
+    venue: str
+    category: str
+    starts_at: datetime
+    ticket_price: Decimal
+
+
+def update_event(session: Session, event_id: uuid.UUID, changes: EventChanges) -> Event:
+    events = EventRepository(session)
+    event = events.get(event_id)
+    if event is None:
+        raise EventNotFoundError
+    events.update(
+        event,
+        event_code=normalise_event_code(changes.event_code),
+        name=changes.name,
+        venue=changes.venue,
+        category=normalise_category(changes.category),
+        starts_at=changes.starts_at,
+        ticket_price=changes.ticket_price,
     )
     session.commit()
     return event

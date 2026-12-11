@@ -11,18 +11,32 @@ from app.clock import Clock
 from app.dependencies import get_clock, get_session
 from app.domain.events import EventFilters
 from app.repositories.models import Event, User
-from app.services.events import NewEvent, create_event, list_upcoming_events, search_events
+from app.services.events import (
+    EventChanges,
+    NewEvent,
+    create_event,
+    list_upcoming_events,
+    search_events,
+    update_event,
+)
 
 router = APIRouter(prefix="/events")
 
 
-class EventCreateRequest(BaseModel):
+class EventUpdateRequest(BaseModel):
+    """The editable fields; PUT replaces all of them (D-22)."""
+
     event_code: str
     name: str
     venue: str
     category: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]  # D-17
     starts_at: AwareDatetime  # CLAUDE.md: naive datetimes are rejected
     ticket_price: Decimal = Field(ge=0)  # D-21
+
+
+class EventCreateRequest(EventUpdateRequest):
+    """The editable fields plus the initial seats, which only create may set (D-23)."""
+
     seats_available: StrictInt = Field(ge=0)  # D-20; CLAUDE.md: integers are strict
 
 
@@ -58,6 +72,17 @@ def create(
     clock: Annotated[Clock, Depends(get_clock)],
 ) -> EventResponse:
     event = create_event(session, clock, NewEvent(**request.model_dump()))
+    return EventResponse.of(event)
+
+
+@router.put("/{event_id}", response_model=EventResponse)
+def update(
+    event_id: uuid.UUID,
+    request: EventUpdateRequest,
+    _admin: Annotated[User, Depends(require_admin)],
+    session: Annotated[Session, Depends(get_session)],
+) -> EventResponse:
+    event = update_event(session, event_id, EventChanges(**request.model_dump()))
     return EventResponse.of(event)
 
 
