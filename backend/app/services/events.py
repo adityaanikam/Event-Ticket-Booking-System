@@ -1,11 +1,16 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
 from app.clock import Clock
-from app.domain.events import normalise_category, normalise_event_code
+from app.domain.events import (
+    end_of_utc_day,
+    normalise_category,
+    normalise_event_code,
+    start_of_utc_day,
+)
 from app.repositories.events import EventRepository
 from app.repositories.models import Event
 
@@ -49,6 +54,8 @@ def search_events(
     name: str | None = None,
     venue: str | None = None,
     category: str | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
 ) -> list[Event]:
     """D-15: search only looks at upcoming events."""
     return EventRepository(session).list_upcoming(
@@ -56,4 +63,6 @@ def search_events(
         name=name,
         venue=venue,
         category=None if category is None else normalise_category(category),
+        starts_from=None if date_from is None else start_of_utc_day(date_from),
+        starts_before=None if date_to is None else end_of_utc_day(date_to),
     )

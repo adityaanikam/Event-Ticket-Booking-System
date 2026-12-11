@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 from decimal import Decimal
 from typing import Annotated
 
@@ -77,6 +78,16 @@ def search(
     name: str | None = None,
     venue: str | None = None,
     category: str | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
 ) -> list[EventResponse]:
-    found = search_events(session, clock, name=name, venue=venue, category=category)
+    found = search_events(
+        session,
+        clock,
+        name=name,
+        venue=venue,
+        category=category,
+        date_from=date_from,
+        date_to=date_to,
+    )
     return [EventResponse.of(event) for event in found]
