@@ -2,18 +2,19 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
 from app.dependencies import get_session
+from app.domain.users import MIN_PASSWORD_LENGTH
 from app.services.registration import register_user
 
 router = APIRouter(prefix="/auth")
 
 
 class RegisterRequest(BaseModel):
-    email: str
-    password: str
+    email: EmailStr
+    password: str = Field(min_length=MIN_PASSWORD_LENGTH)
 
 
 class UserResponse(BaseModel):

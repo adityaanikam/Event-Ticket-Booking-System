@@ -85,3 +85,45 @@ def test_AUTH_05_database_rejects_emails_differing_only_in_case(db: Session):
         db.execute(insert, {"email": "ADA@example.com"})
 
     assert user_count(db) == 1
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"password": PASSWORD},
+        {"email": "", "password": PASSWORD},
+        {"email": "not-an-email", "password": PASSWORD},
+        {"email": "ada@", "password": PASSWORD},
+        {"email": "@example.com", "password": PASSWORD},
+        {"email": "ada smith@example.com", "password": PASSWORD},
+    ],
+    ids=["missing", "empty", "no-at-sign", "no-domain", "no-local-part", "contains-space"],
+)
+def test_AUTH_06_invalid_email_is_rejected(client, db: Session, body):
+    response = client.post("/api/auth/register", json=body)
+
+    assert error_of(response) == (422, "VALIDATION_ERROR")
+    assert user_count(db) == 0
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"email": EMAIL},
+        {"email": EMAIL, "password": ""},
+        {"email": EMAIL, "password": "1234567"},
+    ],
+    ids=["missing", "empty", "seven-characters"],
+)
+def test_AUTH_07_weak_password_is_rejected(client, db: Session, body):
+    response = client.post("/api/auth/register", json=body)
+
+    assert error_of(response) == (422, "VALIDATION_ERROR")
+    assert user_count(db) == 0
+
+
+def test_AUTH_07_password_of_exactly_eight_characters_is_accepted(client, db: Session):
+    response = register(client, password="12345678")
+
+    assert response.status_code == 201
+    assert user_count(db) == 1
