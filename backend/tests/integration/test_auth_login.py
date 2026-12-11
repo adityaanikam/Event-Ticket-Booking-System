@@ -41,3 +41,30 @@ def test_AUTH_17_token_identifies_user_and_role(client, clock: FixedClock):
         "role": "user",
         "exp": int((clock.now() + TOKEN_LIFETIME).timestamp()),
     }
+
+
+def login(client, email: str, password: str):
+    return client.post("/api/auth/login", json={"email": email, "password": password})
+
+
+def test_AUTH_10_wrong_password_is_rejected(client):
+    register_and_login(client)
+
+    response = login(client, EMAIL, "wrong-password")
+
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "INVALID_CREDENTIALS"
+    assert "access_token" not in response.json()
+
+
+def test_AUTH_11_unknown_email_gives_same_error_as_wrong_password(client):
+    register_and_login(client)
+
+    wrong_password = login(client, EMAIL, "wrong-password")
+    unknown_email = login(client, "nobody@example.com", PASSWORD)
+
+    assert (unknown_email.status_code, unknown_email.json()) == (
+        wrong_password.status_code,
+        wrong_password.json(),
+    )
+    assert unknown_email.status_code == 401
