@@ -80,6 +80,8 @@ def search(
     category: str | None = None,
     date_from: date | None = None,
     date_to: date | None = None,
+    min_price: Decimal | None = None,
+    max_price: Decimal | None = None,
 ) -> list[EventResponse]:
     found = search_events(
         session,
@@ -89,5 +91,7 @@ def search(
         category=category,
         date_from=date_from,
         date_to=date_to,
+        min_price=min_price,
+        max_price=max_price,
     )
     return [EventResponse.of(event) for event in found]

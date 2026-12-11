@@ -56,6 +56,8 @@ def search_events(
     category: str | None = None,
     date_from: date | None = None,
     date_to: date | None = None,
+    min_price: Decimal | None = None,
+    max_price: Decimal | None = None,
 ) -> list[Event]:
     """D-15: search only looks at upcoming events."""
     return EventRepository(session).list_upcoming(
@@ -65,4 +67,6 @@ def search_events(
         category=None if category is None else normalise_category(category),
         starts_from=None if date_from is None else start_of_utc_day(date_from),
         starts_before=None if date_to is None else end_of_utc_day(date_to),
+        min_price=min_price,
+        max_price=max_price,
     )
