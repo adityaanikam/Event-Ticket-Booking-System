@@ -2,7 +2,7 @@ import uuid
 from decimal import Decimal
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Response, status
 from pydantic import (
     AwareDatetime,
     BaseModel,
@@ -23,6 +23,7 @@ from app.services.events import (
     NewEvent,
     add_seats,
     create_event,
+    delete_event,
     list_upcoming_events,
     search_events,
     update_event,
@@ -100,6 +101,16 @@ def update(
 ) -> EventResponse:
     event = update_event(session, clock, event_id, EventChanges(**request.model_dump()))
     return EventResponse.of(event)
+
+
+@router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete(
+    event_id: uuid.UUID,
+    _admin: Annotated[User, Depends(require_admin)],
+    session: Annotated[Session, Depends(get_session)],
+) -> Response:
+    delete_event(session, event_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/{event_id}/add-seats", response_model=EventResponse)

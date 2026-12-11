@@ -88,6 +88,12 @@ def add_seats(session: Session, event_id: uuid.UUID, seats: int) -> Event:
     return event
 
 
+def delete_event(session: Session, event_id: uuid.UUID) -> None:
+    if not EventRepository(session).delete(event_id):
+        raise EventNotFoundError
+    session.commit()
+
+
 def list_upcoming_events(session: Session, clock: Clock) -> list[Event]:
     return EventRepository(session).list_upcoming(now=clock.now())
 

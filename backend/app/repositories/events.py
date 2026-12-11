@@ -3,7 +3,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -46,6 +46,11 @@ class EventRepository:
             .returning(Event)
         )
         return self._session.scalars(statement).one_or_none()
+
+    def delete(self, event_id: uuid.UUID) -> bool:
+        """True if an event was deleted, False if no event has this id."""
+        statement = delete(Event).where(Event.id == event_id).returning(Event.id)
+        return self._session.scalars(statement).one_or_none() is not None
 
     def list_upcoming(self, now: datetime, filters: EventFilters = NO_FILTERS) -> list[Event]:
         """Events that have not started (D-10: an event starting exactly now has started).
