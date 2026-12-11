@@ -91,8 +91,9 @@ def update(
     request: EventUpdateRequest,
     _admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
+    clock: Annotated[Clock, Depends(get_clock)],
 ) -> EventResponse:
-    event = update_event(session, event_id, EventChanges(**request.model_dump()))
+    event = update_event(session, clock, event_id, EventChanges(**request.model_dump()))
     return EventResponse.of(event)
 
 

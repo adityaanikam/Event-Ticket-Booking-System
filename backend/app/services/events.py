@@ -7,7 +7,12 @@ from sqlalchemy.orm import Session
 
 from app.clock import Clock
 from app.domain.errors import EventNotFoundError
-from app.domain.events import EventFilters, normalise_category, normalise_event_code
+from app.domain.events import (
+    EventFilters,
+    ensure_starts_in_future,
+    normalise_category,
+    normalise_event_code,
+)
 from app.repositories.events import EventRepository
 from app.repositories.models import Event
 
@@ -53,11 +58,15 @@ class EventChanges:
     ticket_price: Decimal
 
 
-def update_event(session: Session, event_id: uuid.UUID, changes: EventChanges) -> Event:
+def update_event(
+    session: Session, clock: Clock, event_id: uuid.UUID, changes: EventChanges
+) -> Event:
+    now = clock.now()
     events = EventRepository(session)
     event = events.get(event_id)
     if event is None:
         raise EventNotFoundError
+    ensure_starts_in_future(changes.starts_at, now)  # D-25: only to a future time
     events.update(
         event,
         event_code=normalise_event_code(changes.event_code),

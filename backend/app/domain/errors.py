@@ -24,3 +24,7 @@ class InvertedRangeError(Exception):
 
 class EventNotFoundError(Exception):
     """No event has this id."""
+
+
+class EventInPastError(Exception):
+    """The requested start time is at or before now (D-19)."""
