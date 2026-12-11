@@ -112,3 +112,19 @@ def test_EVT_56_update_unknown_event_returns_404(
     assert response.status_code == 404
     assert error_code(response) == "NOT_FOUND"
     assert listed(client, admin_headers) == {event["id"]: event}
+
+
+@pytest.mark.parametrize("seats", [100, 500])
+def test_EVT_53_put_cannot_change_seats_available(
+    client, admin_headers, create_event, original, clock, seats
+):
+    # 100 equals the stored value: the field itself is disallowed, not just a different number.
+    event = create_event(original)
+
+    response = update(
+        client, admin_headers, event["id"], {**replacement(clock), "seats_available": seats}
+    )
+
+    assert response.status_code == 422
+    assert error_code(response) == "VALIDATION_ERROR"
+    assert listed(client, admin_headers)[event["id"]] == event
