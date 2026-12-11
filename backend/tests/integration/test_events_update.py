@@ -128,3 +128,23 @@ def test_EVT_53_put_cannot_change_seats_available(
     assert response.status_code == 422
     assert error_code(response) == "VALIDATION_ERROR"
     assert listed(client, admin_headers)[event["id"]] == event
+
+
+@pytest.mark.parametrize(
+    "offset",
+    [
+        pytest.param(timedelta(0), id="exactly_now"),
+        pytest.param(timedelta(seconds=-1), id="one_second_ago"),
+    ],
+)
+def test_EVT_59_cannot_move_event_into_the_past(
+    client, admin_headers, create_event, original, clock, offset
+):
+    event = create_event(original)
+    body = {**replacement(clock), "starts_at": (clock.now() + offset).isoformat()}
+
+    response = update(client, admin_headers, event["id"], body)
+
+    assert response.status_code == 422
+    assert error_code(response) == "EVENT_IN_PAST"
+    assert listed(client, admin_headers)[event["id"]] == event
