@@ -5,6 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.domain.errors import EmailTakenError
+from app.repositories.constraints import violated_constraint
 from app.repositories.models import UNIQUE_EMAIL_INDEX, User
 
 
@@ -19,7 +20,7 @@ class UserRepository:
             with self._session.begin_nested():
                 self._session.add(user)
         except IntegrityError as error:
-            if _violated_constraint(error) == UNIQUE_EMAIL_INDEX:
+            if violated_constraint(error) == UNIQUE_EMAIL_INDEX:
                 raise EmailTakenError from error
             raise
         return user
@@ -30,8 +31,3 @@ class UserRepository:
     def find_by_email(self, email: str) -> User | None:
         query = select(User).where(func.lower(User.email) == email.lower())
         return self._session.scalars(query).one_or_none()
-
-
-def _violated_constraint(error: IntegrityError) -> str | None:
-    diagnostics = getattr(error.orig, "diag", None)
-    return getattr(diagnostics, "constraint_name", None)

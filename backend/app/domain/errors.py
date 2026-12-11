@@ -12,3 +12,23 @@ class NotAuthenticatedError(Exception):
 
 class ForbiddenError(Exception):
     """The user is authenticated but not allowed to do this."""
+
+
+class EventCodeTakenError(Exception):
+    """Another event already uses this code (compared trimmed and case-insensitively)."""
+
+
+class InvertedRangeError(Exception):
+    """A search range has its lower bound above its upper bound (D-16)."""
+
+
+class EventNotFoundError(Exception):
+    """No event has this id."""
+
+
+class EventInPastError(Exception):
+    """The requested start time is at or before now (D-19)."""
+
+
+class EventAlreadyStartedError(Exception):
+    """The event has started (now >= starts_at), so it can no longer be changed (D-10)."""

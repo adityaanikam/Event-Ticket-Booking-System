@@ -43,6 +43,7 @@ def test_settings() -> Settings:
             "database_url": settings.test_database_url,
             "jwt_secret": SecretStr("test-only-signing-secret-at-least-32-bytes-long"),
             "access_token_minutes": 60,
+            "bcrypt_rounds": 4,  # bcrypt's minimum: fast hashing in tests only
         }
     )
 

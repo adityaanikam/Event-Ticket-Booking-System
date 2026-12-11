@@ -39,8 +39,17 @@ class TokenResponse(BaseModel):
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED, response_model=UserResponse)
-def register(request: RegisterRequest, session: SessionDep) -> UserResponse:
-    user = register_user(session, email=request.email, password=request.password)
+def register(
+    request: RegisterRequest,
+    session: SessionDep,
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> UserResponse:
+    user = register_user(
+        session,
+        email=request.email,
+        password=request.password,
+        bcrypt_rounds=settings.bcrypt_rounds,
+    )
     return UserResponse(id=user.id, email=user.email, is_admin=user.is_admin)
 
 

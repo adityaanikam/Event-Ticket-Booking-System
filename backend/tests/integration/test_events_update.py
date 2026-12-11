@@ -1,0 +1,226 @@
+import uuid
+from datetime import datetime, timedelta
+
+import pytest
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.clock import FixedClock
+
+
+@pytest.fixture
+def original(clock: FixedClock) -> dict:
+    return {
+        "event_code": "ROCK-01",
+        "name": "Rock Night",
+        "venue": "City Arena",
+        "category": "concert",
+        "starts_at": (clock.now() + timedelta(days=10)).isoformat(),
+        "ticket_price": "25.00",
+        "seats_available": 100,
+    }
+
+
+@pytest.fixture
+def create_event(client, admin_headers):
+    def create(body: dict) -> dict:
+        response = client.post("/api/events", headers=admin_headers, json=body)
+        assert response.status_code == 201
+        return response.json()
+
+    return create
+
+
+def replacement(clock: FixedClock, event_code: str = "ROCK-01") -> dict:
+    """Every editable field (D-22: full replacement); seats_available is not editable (D-23)."""
+    return {
+        "event_code": event_code,
+        "name": "Rock Night Reloaded",
+        "venue": "Riverside Park",
+        "category": "festival",
+        "starts_at": (clock.now() + timedelta(days=20)).isoformat(),
+        "ticket_price": "30.50",
+    }
+
+
+def update(client, headers, event_id: str, body: dict):
+    return client.put(f"/api/events/{event_id}", headers=headers, json=body)
+
+
+def listed(client, headers) -> dict[str, dict]:
+    response = client.get("/api/events", headers=headers)
+    assert response.status_code == 200
+    return {event["id"]: event for event in response.json()}
+
+
+def error_code(response) -> str | None:
+    return response.json().get("error", {}).get("code")
+
+
+def test_EVT_50_admin_updates_event(client, admin_headers, create_event, original, clock):
+    event = create_event(original)
+
+    response = update(client, admin_headers, event["id"], replacement(clock))
+
+    assert response.status_code == 200
+    body = response.json()
+    assert datetime.fromisoformat(body["starts_at"]) == clock.now() + timedelta(days=20)
+    expected = {
+        "id": event["id"],
+        "event_code": "ROCK-01",
+        "name": "Rock Night Reloaded",
+        "venue": "Riverside Park",
+        "category": "festival",
+        "starts_at": body["starts_at"],
+        "ticket_price": "30.50",
+        "seats_available": 100,
+    }
+    assert body == expected
+    assert listed(client, admin_headers)[event["id"]] == expected
+
+
+def test_EVT_51_update_to_existing_code_is_rejected_and_event_is_unchanged(
+    client, admin_headers, create_event, original, clock
+):
+    create_event({**original, "event_code": "JAZZ-01"})
+    event = create_event(original)
+
+    response = update(client, admin_headers, event["id"], replacement(clock, " jazz-01 "))
+
+    assert response.status_code == 409
+    assert error_code(response) == "EVENT_CODE_TAKEN"
+    assert listed(client, admin_headers)[event["id"]] == event
+
+
+def test_EVT_52_update_keeping_own_code_succeeds(
+    client, admin_headers, create_event, original, clock
+):
+    event = create_event(original)
+
+    response = update(client, admin_headers, event["id"], replacement(clock, "rock-01"))
+
+    assert response.status_code == 200
+    assert response.json()["event_code"] == "ROCK-01"
+    assert response.json()["name"] == "Rock Night Reloaded"
+
+
+def test_EVT_56_update_unknown_event_returns_404(
+    client, admin_headers, create_event, original, clock
+):
+    event = create_event(original)
+
+    response = update(client, admin_headers, str(uuid.uuid4()), replacement(clock))
+
+    assert response.status_code == 404
+    assert error_code(response) == "NOT_FOUND"
+    assert listed(client, admin_headers) == {event["id"]: event}
+
+
+@pytest.mark.parametrize("seats", [100, 500])
+def test_EVT_53_put_cannot_change_seats_available(
+    client, admin_headers, create_event, original, clock, seats
+):
+    # 100 equals the stored value: the field itself is disallowed, not just a different number.
+    event = create_event(original)
+
+    response = update(
+        client, admin_headers, event["id"], {**replacement(clock), "seats_available": seats}
+    )
+
+    assert response.status_code == 422
+    assert error_code(response) == "VALIDATION_ERROR"
+    assert listed(client, admin_headers)[event["id"]] == event
+
+
+@pytest.mark.parametrize(
+    "offset",
+    [
+        pytest.param(timedelta(0), id="exactly_now"),
+        pytest.param(timedelta(seconds=-1), id="one_second_ago"),
+    ],
+)
+def test_EVT_59_cannot_move_event_into_the_past(
+    client, admin_headers, create_event, original, clock, offset
+):
+    event = create_event(original)
+    body = {**replacement(clock), "starts_at": (clock.now() + offset).isoformat()}
+
+    response = update(client, admin_headers, event["id"], body)
+
+    assert response.status_code == 422
+    assert error_code(response) == "EVENT_IN_PAST"
+    assert listed(client, admin_headers)[event["id"]] == event
+
+
+def stored_row(db: Session, event_id: str):
+    """Read straight from the table: a started event no longer appears in GET /api/events."""
+    return db.execute(
+        text(
+            "SELECT event_code, name, venue, category, starts_at, ticket_price, seats_available"
+            " FROM events WHERE id = :id"
+        ),
+        {"id": event_id},
+    ).one()
+
+
+@pytest.mark.parametrize(
+    "elapsed",
+    [
+        pytest.param(timedelta(minutes=30), id="starts_exactly_now"),
+        pytest.param(timedelta(minutes=31), id="started_a_minute_ago"),
+    ],
+)
+def test_EVT_58_update_of_started_event_is_rejected(
+    client, admin_headers, create_event, original, clock, db, elapsed
+):
+    # Starts 30 minutes from now, so the clock can pass it within the 60-minute token lifetime.
+    starts_at = (clock.now() + timedelta(minutes=30)).isoformat()
+    event = create_event({**original, "starts_at": starts_at})
+    before = stored_row(db, event["id"])
+    clock.advance(elapsed)
+
+    response = update(client, admin_headers, event["id"], replacement(clock))
+
+    assert response.status_code == 409
+    assert error_code(response) == "EVENT_ALREADY_STARTED"
+    assert stored_row(db, event["id"]) == before
+
+
+def test_AUTH_16_non_admin_cannot_update_and_state_is_unchanged(
+    client, admin_headers, user_headers, create_event, original, clock
+):
+    event = create_event(original)
+
+    response = update(client, user_headers, event["id"], replacement(clock))
+
+    assert response.status_code == 403
+    assert error_code(response) == "FORBIDDEN"
+    assert listed(client, admin_headers)[event["id"]] == event
+
+
+def test_AUTH_12_update_without_token_is_rejected(
+    client, admin_headers, create_event, original, clock
+):
+    event = create_event(original)
+
+    response = update(client, {}, event["id"], replacement(clock))
+
+    assert response.status_code == 401
+    assert error_code(response) == "UNAUTHORIZED"
+    assert listed(client, admin_headers)[event["id"]] == event
+
+
+@pytest.mark.parametrize(
+    "missing", ["event_code", "name", "venue", "category", "starts_at", "ticket_price"]
+)
+def test_EVT_55_update_requires_full_replacement(
+    client, admin_headers, create_event, original, clock, missing
+):
+    event = create_event(original)
+    body = {field: value for field, value in replacement(clock).items() if field != missing}
+
+    response = update(client, admin_headers, event["id"], body)
+
+    assert response.status_code == 422
+    assert error_code(response) == "VALIDATION_ERROR"
+    assert listed(client, admin_headers)[event["id"]] == event

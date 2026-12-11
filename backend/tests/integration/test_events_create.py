@@ -1,0 +1,164 @@
+import uuid
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+
+import pytest
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.clock import FixedClock
+
+STARTS_AT = datetime(2026, 7, 1, 18, 30, tzinfo=UTC)  # a month after the test clock's now
+
+VALID_EVENT = {
+    "event_code": "ROCK-2026",
+    "name": "Rock Night",
+    "venue": "City Arena",
+    "category": "concert",
+    "starts_at": "2026-07-01T18:30:00Z",
+    "ticket_price": "49.99",
+    "seats_available": 100,
+}
+
+
+def create_event(client, headers, **overrides):
+    return client.post("/api/events", json={**VALID_EVENT, **overrides}, headers=headers)
+
+
+def stored_events(db: Session):
+    return db.execute(
+        text(
+            "SELECT id, event_code, name, venue, category, starts_at, ticket_price,"
+            " seats_available, created_at FROM events"
+        )
+    ).all()
+
+
+def test_EVT_01_admin_creates_event(client, admin_headers, db: Session, clock: FixedClock):
+    response = create_event(client, admin_headers)
+
+    assert response.status_code == 201
+    body = response.json()
+    assert uuid.UUID(body["id"])
+    assert datetime.fromisoformat(body["starts_at"]) == STARTS_AT
+    assert body == {**VALID_EVENT, "id": body["id"], "starts_at": body["starts_at"]}
+    [event] = stored_events(db)
+    assert (str(event.id), event.starts_at, event.ticket_price, event.created_at) == (
+        body["id"],
+        STARTS_AT,
+        Decimal("49.99"),
+        clock.now(),
+    )
+
+
+def test_EVT_04_event_code_is_stored_trimmed_and_upper_cased(client, admin_headers, db: Session):
+    response = create_event(client, admin_headers, event_code="  rock-2026 ")
+
+    assert (response.status_code, response.json().get("event_code")) == (201, "ROCK-2026")
+    assert [event.event_code for event in stored_events(db)] == ["ROCK-2026"]
+
+
+def test_EVT_07_category_is_stored_trimmed_and_lower_cased(client, admin_headers, db: Session):
+    response = create_event(client, admin_headers, category="  Concert ")
+
+    assert (response.status_code, response.json().get("category")) == (201, "concert")
+    assert [event.category for event in stored_events(db)] == ["concert"]
+
+
+def error_of(response) -> tuple[int, str | None]:
+    return response.status_code, response.json().get("error", {}).get("code")
+
+
+def test_EVT_03_duplicate_code_on_create_is_rejected_and_no_event_is_created(
+    client, admin_headers, db: Session
+):
+    assert create_event(client, admin_headers).status_code == 201
+
+    response = create_event(client, admin_headers, name="Another Night")
+
+    assert error_of(response) == (409, "EVENT_CODE_TAKEN")
+    assert [(event.event_code, event.name) for event in stored_events(db)] == [
+        ("ROCK-2026", "Rock Night")
+    ]
+
+
+@pytest.mark.parametrize("duplicate_code", ["rock-2026", "  ROCK-2026  ", " Rock-2026"])
+def test_EVT_04_code_differing_only_in_case_is_a_duplicate(
+    client, admin_headers, db: Session, duplicate_code
+):
+    assert create_event(client, admin_headers, event_code="ROCK-2026").status_code == 201
+
+    response = create_event(client, admin_headers, event_code=duplicate_code)
+
+    assert error_of(response) == (409, "EVENT_CODE_TAKEN")
+    assert len(stored_events(db)) == 1
+
+
+def assert_rejected_and_nothing_stored(response, db: Session) -> None:
+    assert error_of(response) == (422, "VALIDATION_ERROR")
+    assert stored_events(db) == []
+
+
+@pytest.mark.parametrize("category", ["", "   "], ids=["empty", "whitespace"])
+def test_EVT_07_invalid_category_is_rejected(client, admin_headers, db: Session, category):
+    response = create_event(client, admin_headers, category=category)
+
+    assert_rejected_and_nothing_stored(response, db)
+
+
+def test_EVT_08_naive_datetime_is_rejected(client, admin_headers, db: Session):
+    response = create_event(client, admin_headers, starts_at="2026-07-01T18:30:00")
+
+    assert_rejected_and_nothing_stored(response, db)
+
+
+def test_EVT_11_negative_price_is_rejected(client, admin_headers, db: Session):
+    response = create_event(client, admin_headers, ticket_price="-0.01")
+
+    assert_rejected_and_nothing_stored(response, db)
+
+
+@pytest.mark.parametrize(
+    "seats", [-1, 1.5, True, False], ids=["negative", "fractional", "true", "false"]
+)
+def test_EVT_13_non_integer_or_negative_seats_are_rejected(
+    client, admin_headers, db: Session, seats
+):
+    response = create_event(client, admin_headers, seats_available=seats)
+
+    assert_rejected_and_nothing_stored(response, db)
+
+
+@pytest.mark.parametrize(
+    "offset",
+    [
+        pytest.param(timedelta(0), id="exactly_now"),
+        pytest.param(timedelta(seconds=-1), id="one_second_ago"),
+        pytest.param(timedelta(days=-30), id="last_month"),
+    ],
+)
+def test_EVT_10_event_cannot_be_scheduled_in_the_past(
+    client, admin_headers, db: Session, clock: FixedClock, offset
+):
+    response = create_event(
+        client, admin_headers, starts_at=(clock.now() + offset).isoformat()
+    )
+
+    assert error_of(response) == (422, "EVENT_IN_PAST")
+    assert stored_events(db) == []
+
+
+def test_AUTH_16_non_admin_cannot_create_and_state_is_unchanged(
+    client, user_headers, db: Session
+):
+    response = create_event(client, user_headers)
+
+    assert error_of(response) == (403, "FORBIDDEN")
+    assert stored_events(db) == []
+
+
+def test_AUTH_12_create_without_token_is_rejected(client, db: Session):
+    response = create_event(client, {})
+
+    assert error_of(response) == (401, "UNAUTHORIZED")
+    assert stored_events(db) == []

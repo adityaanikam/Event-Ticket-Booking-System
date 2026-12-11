@@ -85,6 +85,7 @@ Conventions:
 | EVT-40 | A malformed filter (e.g. non-numeric price, invalid date, disallowed query field) returns `422 VALIDATION_ERROR`. | `int: test_EVT_40_malformed_filter_is_rejected` |
 | EVT-41 | `%` and `_` in text filters match literally, not as SQL wildcards. | `int: test_EVT_41_like_wildcards_are_matched_literally` |
 | EVT-42 | No matches returns `200` with an empty list. | `int: test_EVT_42_no_match_returns_empty_list` |
+| EVT-43 | Text filters are passed to the database as bound parameters, so input such as `'; DROP TABLE events; --` is matched as plain text and never executed. | `int: test_EVT_43_sql_in_text_filters_is_plain_text` |
 
 ## 5. Events: update (EVT-50 to EVT-60)
 

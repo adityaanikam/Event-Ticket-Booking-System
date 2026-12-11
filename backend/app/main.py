@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.api import auth, health
+from app.api import auth, events, health
 from app.api.errors import install_error_handlers
 from app.clock import Clock, SystemClock
 from app.config import Settings, get_settings
@@ -18,5 +18,6 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     app.state.session_factory = make_session_factory(make_engine(settings.database_url))
     app.include_router(health.router, prefix="/api")
     app.include_router(auth.router, prefix="/api")
+    app.include_router(events.router, prefix="/api")
     install_error_handlers(app)
     return app

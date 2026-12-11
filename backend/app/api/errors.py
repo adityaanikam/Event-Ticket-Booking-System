@@ -4,8 +4,13 @@ from fastapi.responses import JSONResponse
 
 from app.domain.errors import (
     EmailTakenError,
+    EventAlreadyStartedError,
+    EventCodeTakenError,
+    EventInPastError,
+    EventNotFoundError,
     ForbiddenError,
     InvalidCredentialsError,
+    InvertedRangeError,
     NotAuthenticatedError,
 )
 
@@ -22,11 +27,40 @@ def install_error_handlers(app: FastAPI) -> None:
             status.HTTP_422_UNPROCESSABLE_CONTENT, "VALIDATION_ERROR", _describe(error)
         )
 
+    @app.exception_handler(InvertedRangeError)
+    def inverted_range(_: Request, error: InvertedRangeError) -> JSONResponse:
+        # The message names the fields only, never the submitted values.
+        return error_response(status.HTTP_422_UNPROCESSABLE_CONTENT, "VALIDATION_ERROR", str(error))
+
     @app.exception_handler(EmailTakenError)
     def email_taken(_: Request, __: EmailTakenError) -> JSONResponse:
         return error_response(
             status.HTTP_409_CONFLICT, "EMAIL_TAKEN", "An account with this email already exists."
         )
+
+    @app.exception_handler(EventCodeTakenError)
+    def event_code_taken(_: Request, __: EventCodeTakenError) -> JSONResponse:
+        return error_response(
+            status.HTTP_409_CONFLICT, "EVENT_CODE_TAKEN", "An event with this code already exists."
+        )
+
+    @app.exception_handler(EventAlreadyStartedError)
+    def event_already_started(_: Request, __: EventAlreadyStartedError) -> JSONResponse:
+        return error_response(
+            status.HTTP_409_CONFLICT, "EVENT_ALREADY_STARTED", "The event has already started."
+        )
+
+    @app.exception_handler(EventInPastError)
+    def event_in_past(_: Request, __: EventInPastError) -> JSONResponse:
+        return error_response(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "EVENT_IN_PAST",
+            "The event must start in the future.",
+        )
+
+    @app.exception_handler(EventNotFoundError)
+    def event_not_found(_: Request, __: EventNotFoundError) -> JSONResponse:
+        return error_response(status.HTTP_404_NOT_FOUND, "NOT_FOUND", "Event not found.")
 
     @app.exception_handler(InvalidCredentialsError)
     def invalid_credentials(_: Request, __: InvalidCredentialsError) -> JSONResponse:
