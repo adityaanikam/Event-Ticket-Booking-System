@@ -15,6 +15,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import Engine, make_url, text
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -37,7 +38,13 @@ def test_settings() -> Settings:
             f"Refusing to run: test database '{database_name}' must end in '_test' "
             "because the suite drops and recreates its schema."
         )
-    return settings.model_copy(update={"database_url": settings.test_database_url})
+    return settings.model_copy(
+        update={
+            "database_url": settings.test_database_url,
+            "jwt_secret": SecretStr("test-only-signing-secret-at-least-32-bytes-long"),
+            "access_token_minutes": 60,
+        }
+    )
 
 
 @pytest.fixture(scope="session")

@@ -4,6 +4,7 @@ from fastapi import Request
 from sqlalchemy.orm import Session
 
 from app.clock import Clock
+from app.config import Settings
 
 
 def get_session(request: Request) -> Iterator[Session]:
@@ -14,3 +15,7 @@ def get_session(request: Request) -> Iterator[Session]:
 
 def get_clock(request: Request) -> Clock:
     return request.app.state.clock
+
+
+def get_app_settings(request: Request) -> Settings:
+    return request.app.state.settings

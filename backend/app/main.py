@@ -9,6 +9,8 @@ from app.db import make_engine, make_session_factory
 
 def create_app(settings: Settings | None = None, clock: Clock | None = None) -> FastAPI:
     settings = settings or get_settings()
+    if settings.jwt_secret is None or not settings.jwt_secret.get_secret_value():
+        raise RuntimeError("JWT_SECRET must be set (see backend/.env.example).")
 
     app = FastAPI(title="Event Ticket Booking API")
     app.state.settings = settings

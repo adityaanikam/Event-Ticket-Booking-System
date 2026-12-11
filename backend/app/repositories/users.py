@@ -1,3 +1,4 @@
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -20,6 +21,10 @@ class UserRepository:
                 raise EmailTakenError from error
             raise
         return user
+
+    def find_by_email(self, email: str) -> User | None:
+        query = select(User).where(func.lower(User.email) == email.lower())
+        return self._session.scalars(query).one_or_none()
 
 
 def _violated_constraint(error: IntegrityError) -> str | None:
