@@ -102,3 +102,38 @@ def test_EVT_04_code_differing_only_in_case_is_a_duplicate(
 
     assert error_of(response) == (409, "EVENT_CODE_TAKEN")
     assert len(stored_events(db)) == 1
+
+
+def assert_rejected_and_nothing_stored(response, db: Session) -> None:
+    assert error_of(response) == (422, "VALIDATION_ERROR")
+    assert stored_events(db) == []
+
+
+@pytest.mark.parametrize("category", ["", "   "], ids=["empty", "whitespace"])
+def test_EVT_07_invalid_category_is_rejected(client, admin_headers, db: Session, category):
+    response = create_event(client, admin_headers, category=category)
+
+    assert_rejected_and_nothing_stored(response, db)
+
+
+def test_EVT_08_naive_datetime_is_rejected(client, admin_headers, db: Session):
+    response = create_event(client, admin_headers, starts_at="2026-07-01T18:30:00")
+
+    assert_rejected_and_nothing_stored(response, db)
+
+
+def test_EVT_11_negative_price_is_rejected(client, admin_headers, db: Session):
+    response = create_event(client, admin_headers, ticket_price="-0.01")
+
+    assert_rejected_and_nothing_stored(response, db)
+
+
+@pytest.mark.parametrize(
+    "seats", [-1, 1.5, True, False], ids=["negative", "fractional", "true", "false"]
+)
+def test_EVT_13_non_integer_or_negative_seats_are_rejected(
+    client, admin_headers, db: Session, seats
+):
+    response = create_event(client, admin_headers, seats_available=seats)
+
+    assert_rejected_and_nothing_stored(response, db)
