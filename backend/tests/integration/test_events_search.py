@@ -7,10 +7,15 @@ from app.clock import FixedClock
 
 @pytest.fixture
 def create_event(client, admin_headers, clock: FixedClock):
-    """Creates an event through the API, starting `days` after the clock's now."""
+    """Creates an event through the API, at `starts_at` or `days` after the clock's now."""
 
     def create(
-        code: str, name: str, days: int, venue: str = "City Arena", category: str = "concert"
+        code: str,
+        name: str = "Some Event",
+        days: int = 1,
+        venue: str = "City Arena",
+        category: str = "concert",
+        starts_at: str | None = None,
     ) -> None:
         response = client.post(
             "/api/events",
@@ -20,7 +25,7 @@ def create_event(client, admin_headers, clock: FixedClock):
                 "name": name,
                 "venue": venue,
                 "category": category,
-                "starts_at": (clock.now() + timedelta(days=days)).isoformat(),
+                "starts_at": starts_at or (clock.now() + timedelta(days=days)).isoformat(),
                 "ticket_price": "10.00",
                 "seats_available": 50,
             },
@@ -68,3 +73,16 @@ def test_EVT_32_search_by_category(client, user_headers, create_event):
     response = search(client, user_headers, category="Sports")
 
     assert found_codes(response) == ["MATCH", "DERBY"]
+
+
+def test_EVT_33_search_by_date_range_includes_boundaries(client, user_headers, create_event):
+    # D-16: [date_from 00:00 UTC, date_to + 1 day 00:00 UTC). The test clock's now is 2026-06-01.
+    create_event("BEFORE", starts_at="2026-06-09T23:59:00Z")
+    create_event("FIRST", starts_at="2026-06-10T00:00:00Z")
+    create_event("LAST", starts_at="2026-06-12T23:59:00Z")
+    create_event("OFFSET", starts_at="2026-06-13T04:30:00+05:30")  # 2026-06-12T23:00Z
+    create_event("AFTER", starts_at="2026-06-13T00:00:00Z")
+
+    response = search(client, user_headers, date_from="2026-06-10", date_to="2026-06-12")
+
+    assert found_codes(response) == ["FIRST", "OFFSET", "LAST"]
