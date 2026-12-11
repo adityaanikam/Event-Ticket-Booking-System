@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,6 +11,10 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://tickets:tickets@localhost:5432/tickets"
     test_database_url: str = "postgresql+psycopg://tickets:tickets@localhost:5433/tickets_test"
+
+    # No default on purpose: the app refuses to start without a real secret (see create_app).
+    jwt_secret: SecretStr | None = None
+    access_token_minutes: int = 60  # D-05
 
 
 @lru_cache

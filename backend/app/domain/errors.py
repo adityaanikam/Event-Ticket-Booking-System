@@ -1,0 +1,14 @@
+class EmailTakenError(Exception):
+    """Another user is already registered with this email (case-insensitive)."""
+
+
+class InvalidCredentialsError(Exception):
+    """The email is unknown or the password does not match. Callers must not say which."""
+
+
+class NotAuthenticatedError(Exception):
+    """No usable access token: missing, malformed, wrongly signed or expired."""
+
+
+class ForbiddenError(Exception):
+    """The user is authenticated but not allowed to do this."""

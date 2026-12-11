@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 
-from app.api import health
+from app.api import auth, health
+from app.api.errors import install_error_handlers
 from app.clock import Clock, SystemClock
 from app.config import Settings, get_settings
 from app.db import make_engine, make_session_factory
@@ -8,10 +9,14 @@ from app.db import make_engine, make_session_factory
 
 def create_app(settings: Settings | None = None, clock: Clock | None = None) -> FastAPI:
     settings = settings or get_settings()
+    if settings.jwt_secret is None or not settings.jwt_secret.get_secret_value():
+        raise RuntimeError("JWT_SECRET must be set (see backend/.env.example).")
 
     app = FastAPI(title="Event Ticket Booking API")
     app.state.settings = settings
     app.state.clock = clock or SystemClock()
     app.state.session_factory = make_session_factory(make_engine(settings.database_url))
     app.include_router(health.router, prefix="/api")
+    app.include_router(auth.router, prefix="/api")
+    install_error_handlers(app)
     return app
