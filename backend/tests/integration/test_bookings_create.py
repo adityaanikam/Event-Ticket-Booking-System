@@ -10,25 +10,33 @@ from app.clock import FixedClock
 
 
 @pytest.fixture
-def event(client, admin_headers, clock: FixedClock) -> dict:
-    response = client.post(
-        "/api/events",
-        headers=admin_headers,
-        json={
-            "event_code": "ROCK-01",
-            "name": "Rock Night",
-            "venue": "City Arena",
-            "category": "concert",
-            "starts_at": (clock.now() + timedelta(days=10)).isoformat(),
-            "ticket_price": "19.99",
-            "seats_available": 100,
-        },
-    )
-    assert response.status_code == 201
-    return response.json()
+def create_event(client, admin_headers, clock: FixedClock):
+    def create(starts_in: timedelta) -> dict:
+        response = client.post(
+            "/api/events",
+            headers=admin_headers,
+            json={
+                "event_code": "ROCK-01",
+                "name": "Rock Night",
+                "venue": "City Arena",
+                "category": "concert",
+                "starts_at": (clock.now() + starts_in).isoformat(),
+                "ticket_price": "19.99",
+                "seats_available": 100,
+            },
+        )
+        assert response.status_code == 201
+        return response.json()
+
+    return create
 
 
-def book(client, headers, event_id: str, tickets: int):
+@pytest.fixture
+def event(create_event) -> dict:
+    return create_event(starts_in=timedelta(days=10))
+
+
+def book(client, headers, event_id: str, tickets: object):
     return client.post(f"/api/events/{event_id}/book", headers=headers, json={"tickets": tickets})
 
 
@@ -97,3 +105,69 @@ def test_BKG_05_booked_at_is_clock_now(client, user_headers, event, clock: Fixed
 
     assert response.status_code == 201
     assert datetime.fromisoformat(response.json()["booked_at"]) == clock.now()
+
+
+def stored_seats(db: Session, event_id: str) -> int:
+    """Read straight from the table: a started event no longer appears in GET /api/events."""
+    query = text("SELECT seats_available FROM events WHERE id = :id")
+    return db.execute(query, {"id": event_id}).scalar_one()
+
+
+def assert_rejected_and_nothing_changed(response, status, code, db: Session, event_id: str):
+    assert (response.status_code, response.json().get("error", {}).get("code")) == (status, code)
+    assert stored_seats(db, event_id) == 100
+    assert stored_bookings(db) == []
+
+
+@pytest.mark.parametrize("tickets", [0, -1], ids=["zero", "negative"])
+def test_BKG_06_zero_or_negative_tickets_are_rejected_and_seats_are_unchanged(
+    client, user_headers, event, db: Session, tickets
+):
+    response = book(client, user_headers, event["id"], tickets)
+
+    assert_rejected_and_nothing_changed(response, 422, "VALIDATION_ERROR", db, event["id"])
+
+
+@pytest.mark.parametrize("tickets", [1.5, "2", True], ids=["fraction", "string", "boolean"])
+def test_BKG_07_non_integer_tickets_are_rejected_and_seats_are_unchanged(
+    client, user_headers, event, db: Session, tickets
+):
+    response = book(client, user_headers, event["id"], tickets)
+
+    assert_rejected_and_nothing_changed(response, 422, "VALIDATION_ERROR", db, event["id"])
+
+
+def test_BKG_08_more_tickets_than_available_is_rejected_and_seats_are_unchanged(
+    client, user_headers, event, db: Session
+):
+    response = book(client, user_headers, event["id"], tickets=101)
+
+    assert_rejected_and_nothing_changed(response, 409, "INSUFFICIENT_SEATS", db, event["id"])
+
+
+def test_BKG_11_booking_started_event_is_rejected_and_seats_are_unchanged(
+    client, user_headers, create_event, db: Session, clock: FixedClock
+):
+    event = create_event(starts_in=timedelta(minutes=30))
+    clock.advance(timedelta(minutes=31))  # within the 60-minute token lifetime
+
+    response = book(client, user_headers, event["id"], tickets=2)
+
+    assert_rejected_and_nothing_changed(response, 409, "EVENT_ALREADY_STARTED", db, event["id"])
+
+
+def test_BKG_12_event_starting_now_cannot_be_booked(
+    client, user_headers, create_event, db: Session, clock: FixedClock
+):
+    event = create_event(starts_in=timedelta(minutes=30))
+    clock.advance(timedelta(minutes=30))
+
+    response = book(client, user_headers, event["id"], tickets=2)
+
+    assert_rejected_and_nothing_changed(response, 409, "EVENT_ALREADY_STARTED", db, event["id"])
+
+
+def test_BKG_14_booking_unknown_event_returns_404(client, user_headers, event, db: Session):
+    response = book(client, user_headers, str(uuid.uuid4()), tickets=2)
+
+    assert_rejected_and_nothing_changed(response, 404, "NOT_FOUND", db, event["id"])
