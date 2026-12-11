@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 
-from app.domain.errors import EventInPastError, InvertedRangeError
+from app.domain.errors import EventAlreadyStartedError, EventInPastError, InvertedRangeError
 
 
 def normalise_event_code(code: str) -> str:
@@ -23,6 +23,12 @@ def start_of_utc_day(day: date) -> datetime:
 def end_of_utc_day(day: date) -> datetime:
     """D-16: `date_to` is inclusive, so the range ends (exclusive) at 00:00 UTC the next day."""
     return start_of_utc_day(day + timedelta(days=1))
+
+
+def ensure_not_started(starts_at: datetime, now: datetime) -> None:
+    """D-10: an event has started once now >= starts_at, including exactly at its start."""
+    if now >= starts_at:
+        raise EventAlreadyStartedError
 
 
 def ensure_starts_in_future(starts_at: datetime, now: datetime) -> None:

@@ -9,6 +9,7 @@ from app.clock import Clock
 from app.domain.errors import EventNotFoundError
 from app.domain.events import (
     EventFilters,
+    ensure_not_started,
     ensure_starts_in_future,
     normalise_category,
     normalise_event_code,
@@ -66,6 +67,7 @@ def update_event(
     event = events.get(event_id)
     if event is None:
         raise EventNotFoundError
+    ensure_not_started(event.starts_at, now)  # D-24: started events are frozen
     ensure_starts_in_future(changes.starts_at, now)  # D-25: only to a future time
     events.update(
         event,

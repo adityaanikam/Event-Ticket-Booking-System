@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse
 
 from app.domain.errors import (
     EmailTakenError,
+    EventAlreadyStartedError,
     EventCodeTakenError,
     EventInPastError,
     EventNotFoundError,
@@ -41,6 +42,12 @@ def install_error_handlers(app: FastAPI) -> None:
     def event_code_taken(_: Request, __: EventCodeTakenError) -> JSONResponse:
         return error_response(
             status.HTTP_409_CONFLICT, "EVENT_CODE_TAKEN", "An event with this code already exists."
+        )
+
+    @app.exception_handler(EventAlreadyStartedError)
+    def event_already_started(_: Request, __: EventAlreadyStartedError) -> JSONResponse:
+        return error_response(
+            status.HTTP_409_CONFLICT, "EVENT_ALREADY_STARTED", "The event has already started."
         )
 
     @app.exception_handler(EventInPastError)

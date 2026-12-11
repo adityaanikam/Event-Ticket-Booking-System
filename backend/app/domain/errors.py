@@ -28,3 +28,7 @@ class EventNotFoundError(Exception):
 
 class EventInPastError(Exception):
     """The requested start time is at or before now (D-19)."""
+
+
+class EventAlreadyStartedError(Exception):
+    """The event has started (now >= starts_at), so it can no longer be changed (D-10)."""
