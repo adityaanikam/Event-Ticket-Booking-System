@@ -171,3 +171,18 @@ def test_BKG_14_booking_unknown_event_returns_404(client, user_headers, event, d
     response = book(client, user_headers, str(uuid.uuid4()), tickets=2)
 
     assert_rejected_and_nothing_changed(response, 404, "NOT_FOUND", db, event["id"])
+
+
+def test_EVT_57_price_change_does_not_alter_existing_bookings(
+    client, admin_headers, user_headers, event, db: Session
+):
+    assert book(client, user_headers, event["id"], tickets=2).status_code == 201
+    editable = ("event_code", "name", "venue", "category", "starts_at")
+    changes = {**{field: event[field] for field in editable}, "ticket_price": "99.00"}
+
+    response = client.put(f"/api/events/{event['id']}", headers=admin_headers, json=changes)
+
+    assert response.status_code == 200
+    assert response.json()["ticket_price"] == "99.00"
+    [booking] = stored_bookings(db)
+    assert (booking.unit_price, booking.total_price) == (Decimal("19.99"), Decimal("39.98"))
