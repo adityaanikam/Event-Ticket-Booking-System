@@ -31,6 +31,7 @@ class NewEvent:
 
 def create_event(session: Session, clock: Clock, new_event: NewEvent) -> Event:
     now = clock.now()
+    ensure_starts_in_future(new_event.starts_at, now)  # D-19
     event = EventRepository(session).add(
         Event(
             event_code=normalise_event_code(new_event.event_code),
