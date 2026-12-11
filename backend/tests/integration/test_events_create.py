@@ -7,10 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.clock import FixedClock
-from app.services.admin_seed import seed_admin
 
-ADMIN_EMAIL = "admin@example.com"
-PASSWORD = "correct-horse-battery"
 STARTS_AT = datetime(2026, 7, 1, 18, 30, tzinfo=UTC)  # a month after the test clock's now
 
 VALID_EVENT = {
@@ -22,13 +19,6 @@ VALID_EVENT = {
     "ticket_price": "49.99",
     "seats_available": 100,
 }
-
-
-@pytest.fixture
-def admin_headers(client, db: Session) -> dict[str, str]:
-    seed_admin(db, email=ADMIN_EMAIL, password=PASSWORD)
-    response = client.post("/api/auth/login", json={"email": ADMIN_EMAIL, "password": PASSWORD})
-    return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
 
 def create_event(client, headers, **overrides):

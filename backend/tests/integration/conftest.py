@@ -3,6 +3,7 @@
 import pytest
 from sqlalchemy.orm import Session
 
+from app.config import Settings
 from app.services.admin_seed import seed_admin
 
 PASSWORD = "correct-horse-battery"
@@ -14,8 +15,13 @@ def bearer(client, email: str) -> dict[str, str]:
 
 
 @pytest.fixture
-def admin_headers(client, db: Session) -> dict[str, str]:
-    seed_admin(db, email="admin@example.com", password=PASSWORD)
+def admin_headers(client, db: Session, test_settings: Settings) -> dict[str, str]:
+    seed_admin(
+        db,
+        email="admin@example.com",
+        password=PASSWORD,
+        bcrypt_rounds=test_settings.bcrypt_rounds,
+    )
     return bearer(client, "admin@example.com")
 
 
