@@ -2,7 +2,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.domain.errors import EmailTakenError, InvalidCredentialsError
+from app.domain.errors import EmailTakenError, InvalidCredentialsError, NotAuthenticatedError
 
 
 def error_response(status_code: int, code: str, message: str) -> JSONResponse:
@@ -28,6 +28,12 @@ def install_error_handlers(app: FastAPI) -> None:
         # One message for unknown email and wrong password, so neither is revealed (AUTH-11).
         return error_response(
             status.HTTP_401_UNAUTHORIZED, "INVALID_CREDENTIALS", "Invalid email or password."
+        )
+
+    @app.exception_handler(NotAuthenticatedError)
+    def not_authenticated(_: Request, __: NotAuthenticatedError) -> JSONResponse:
+        return error_response(
+            status.HTTP_401_UNAUTHORIZED, "UNAUTHORIZED", "A valid access token is required."
         )
 
 

@@ -4,3 +4,7 @@ class EmailTakenError(Exception):
 
 class InvalidCredentialsError(Exception):
     """The email is unknown or the password does not match. Callers must not say which."""
+
+
+class NotAuthenticatedError(Exception):
+    """No usable access token: missing, malformed, wrongly signed or expired."""
