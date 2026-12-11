@@ -29,9 +29,10 @@ def main(argv: Sequence[str] | None = None, session_factory: SessionFactory | No
         sys.stderr.write(f"seed-admin: set {' and '.join(missing)} (non-blank).\n")
         return 1
 
-    factory = session_factory or make_session_factory(make_engine(get_settings().database_url))
+    settings = get_settings()
+    factory = session_factory or make_session_factory(make_engine(settings.database_url))
     with factory() as session:
-        seed_admin(session, email=email, password=password)
+        seed_admin(session, email=email, password=password, bcrypt_rounds=settings.bcrypt_rounds)
     sys.stderr.write(f"seed-admin: {email} is an admin.\n")
     return 0
 
