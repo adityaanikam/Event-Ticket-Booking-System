@@ -2,12 +2,14 @@ from typing import Annotated
 
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
 
 from app.clock import Clock
 from app.config import Settings
-from app.dependencies import get_app_settings, get_clock
+from app.dependencies import get_app_settings, get_clock, get_session
 from app.domain.errors import NotAuthenticatedError
-from app.services.tokens import AccessTokenClaims, decode_access_token
+from app.repositories.models import User
+from app.services.authentication import authenticate
 
 # auto_error=False: a missing token raises our own error, so it gets the standard error shape.
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -15,13 +17,10 @@ bearer_scheme = HTTPBearer(auto_error=False)
 
 def get_current_user(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+    session: Annotated[Session, Depends(get_session)],
     clock: Annotated[Clock, Depends(get_clock)],
     settings: Annotated[Settings, Depends(get_app_settings)],
-) -> AccessTokenClaims:
+) -> User:
     if credentials is None:
         raise NotAuthenticatedError
-    return decode_access_token(
-        credentials.credentials,
-        now=clock.now(),
-        secret=settings.jwt_secret.get_secret_value(),
-    )
+    return authenticate(session, clock, settings, credentials.credentials)

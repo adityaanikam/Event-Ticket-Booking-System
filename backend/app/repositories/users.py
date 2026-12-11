@@ -1,3 +1,5 @@
+import uuid
+
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -21,6 +23,9 @@ class UserRepository:
                 raise EmailTakenError from error
             raise
         return user
+
+    def get(self, user_id: uuid.UUID) -> User | None:
+        return self._session.get(User, user_id)
 
     def find_by_email(self, email: str) -> User | None:
         query = select(User).where(func.lower(User.email) == email.lower())

@@ -12,6 +12,7 @@ from typing import Annotated
 import jwt
 import pytest
 from fastapi import Depends
+from sqlalchemy import text
 
 from app.api.security import get_current_user
 from app.clock import FixedClock
@@ -94,5 +95,12 @@ def test_AUTH_14_expired_token_is_rejected(protected_client, clock: FixedClock):
     token = valid_token(protected_client)
 
     clock.advance(timedelta(minutes=60, seconds=1))
+
+    assert error_of(call(protected_client, token)) == (401, "UNAUTHORIZED")
+
+
+def test_AUTH_15_token_for_unknown_user_is_rejected(protected_client, db):
+    token = valid_token(protected_client)
+    db.execute(text("DELETE FROM users WHERE email = :email"), {"email": EMAIL})
 
     assert error_of(call(protected_client, token)) == (401, "UNAUTHORIZED")
