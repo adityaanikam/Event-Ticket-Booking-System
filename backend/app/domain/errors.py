@@ -32,3 +32,11 @@ class EventInPastError(Exception):
 
 class EventAlreadyStartedError(Exception):
     """The event has started (now >= starts_at), so it can no longer be changed (D-10)."""
+
+
+class InvalidTicketCountError(Exception):
+    """A ticket count must be an integer of at least 1 (D-32)."""
+
+
+class InsufficientSeatsError(Exception):
+    """More tickets were requested than seats are available (D-32)."""

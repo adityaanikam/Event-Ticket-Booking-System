@@ -60,14 +60,19 @@ class EventChanges:
     ticket_price: Decimal
 
 
+def existing_event(events: EventRepository, event_id: uuid.UUID) -> Event:
+    event = events.get(event_id)
+    if event is None:
+        raise EventNotFoundError
+    return event
+
+
 def update_event(
     session: Session, clock: Clock, event_id: uuid.UUID, changes: EventChanges
 ) -> Event:
     now = clock.now()
     events = EventRepository(session)
-    event = events.get(event_id)
-    if event is None:
-        raise EventNotFoundError
+    event = existing_event(events, event_id)
     ensure_not_started(event.starts_at, now)  # D-24: started events are frozen
     ensure_starts_in_future(changes.starts_at, now)  # D-25: only to a future time
     events.update(
@@ -89,8 +94,7 @@ def add_seats(session: Session, clock: Clock, event_id: uuid.UUID, seats: int) -
     event = events.add_seats(event_id, seats, now)
     if event is None:
         # The UPDATE matched no row: work out which of its conditions failed.
-        if events.get(event_id) is None:
-            raise EventNotFoundError
+        existing_event(events, event_id)
         raise EventAlreadyStartedError  # D-27: no seats added once the event has started
     session.commit()
     return event

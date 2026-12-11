@@ -1,0 +1,53 @@
+import uuid
+from datetime import datetime
+from typing import NoReturn
+
+from sqlalchemy.orm import Session
+
+from app.clock import Clock
+from app.domain.bookings import ensure_enough_seats, ensure_valid_ticket_count, total_price
+from app.domain.errors import InsufficientSeatsError
+from app.domain.events import ensure_not_started
+from app.repositories.bookings import BookingRepository
+from app.repositories.events import EventRepository
+from app.repositories.models import BOOKING_CONFIRMED, Booking, Event
+from app.services.events import existing_event
+
+
+def book_tickets(
+    session: Session, clock: Clock, user_id: uuid.UUID, event_id: uuid.UUID, tickets: int
+) -> Booking:
+    """Take the seats and record the booking in one transaction (CLAUDE.md, D-36)."""
+    now = clock.now()
+    ensure_valid_ticket_count(tickets)
+    events = EventRepository(session)
+    event = events.take_seats(event_id, tickets, now)
+    if event is None:
+        _raise_why_seats_were_not_taken(events, event_id, tickets, now)
+    booking = BookingRepository(session).add(
+        Booking(
+            user_id=user_id,
+            event_id=event.id,
+            tickets=tickets,
+            unit_price=event.ticket_price,  # D-38: the price at this moment, kept on the booking
+            total_price=total_price(event.ticket_price, tickets),
+            booked_at=now,
+            status=BOOKING_CONFIRMED,
+        )
+    )
+    session.commit()
+    return booking
+
+
+def _raise_why_seats_were_not_taken(
+    events: EventRepository, event_id: uuid.UUID, tickets: int, now: datetime
+) -> NoReturn:
+    """The conditional UPDATE matched no row: report the rule that failed, started first (D-31)."""
+    event = existing_event(events, event_id)
+    ensure_not_started(event.starts_at, now)
+    ensure_enough_seats(tickets, event.seats_available)
+    raise InsufficientSeatsError  # seats changed between the UPDATE and this read
+
+
+def list_my_bookings(session: Session, user_id: uuid.UUID) -> list[tuple[Booking, Event]]:
+    return BookingRepository(session).list_for_user(user_id)
