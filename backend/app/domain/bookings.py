@@ -1,4 +1,4 @@
-from app.domain.errors import InvalidTicketCountError
+from app.domain.errors import InsufficientSeatsError, InvalidTicketCountError
 
 MIN_TICKETS = 1
 
@@ -13,4 +13,6 @@ def ensure_valid_ticket_count(tickets: int) -> None:
 
 
 def ensure_enough_seats(tickets: int, seats_available: int) -> None:
-    """STUB (RED): accepts everything until the rule is implemented."""
+    """D-32: a booking may take every remaining seat, but never more."""
+    if tickets > seats_available:
+        raise InsufficientSeatsError
