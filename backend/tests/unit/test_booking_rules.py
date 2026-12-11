@@ -1,7 +1,7 @@
 import pytest
 
-from app.domain.bookings import ensure_valid_ticket_count
-from app.domain.errors import InvalidTicketCountError
+from app.domain.bookings import ensure_enough_seats, ensure_valid_ticket_count
+from app.domain.errors import InsufficientSeatsError, InvalidTicketCountError
 
 
 @pytest.mark.parametrize("tickets", [0, -1], ids=["zero", "negative"])
@@ -20,3 +20,22 @@ def test_BKG_07_non_integer_tickets_are_rejected(tickets):
 @pytest.mark.parametrize("tickets", [1, 500])
 def test_BKG_06_positive_integer_tickets_are_accepted(tickets):
     ensure_valid_ticket_count(tickets)
+
+
+@pytest.mark.parametrize(
+    ("tickets", "seats_available"),
+    [(51, 50), (1, 0)],
+    ids=["one_more_than_available", "sold_out"],
+)
+def test_BKG_08_more_tickets_than_available_is_rejected(tickets, seats_available):
+    with pytest.raises(InsufficientSeatsError):
+        ensure_enough_seats(tickets, seats_available)
+
+
+@pytest.mark.parametrize(
+    ("tickets", "seats_available"),
+    [(50, 50), (1, 50)],
+    ids=["all_remaining_seats", "fewer_than_available"],
+)
+def test_BKG_09_tickets_up_to_seats_available_are_accepted(tickets, seats_available):
+    ensure_enough_seats(tickets, seats_available)

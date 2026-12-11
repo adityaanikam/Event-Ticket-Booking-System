@@ -36,3 +36,7 @@ class EventAlreadyStartedError(Exception):
 
 class InvalidTicketCountError(Exception):
     """A ticket count must be an integer of at least 1 (D-32)."""
+
+
+class InsufficientSeatsError(Exception):
+    """More tickets were requested than seats are available (D-32)."""

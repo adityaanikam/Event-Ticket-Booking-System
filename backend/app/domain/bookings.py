@@ -10,3 +10,7 @@ def ensure_valid_ticket_count(tickets: int) -> None:
     """
     if type(tickets) is not int or tickets < MIN_TICKETS:
         raise InvalidTicketCountError
+
+
+def ensure_enough_seats(tickets: int, seats_available: int) -> None:
+    """STUB (RED): accepts everything until the rule is implemented."""
