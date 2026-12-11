@@ -189,6 +189,7 @@ Conventions:
 | API-04 | Date-times are returned in ISO 8601 UTC with an offset. | `int: test_API_04_datetimes_are_returned_as_utc_iso8601` |
 | API-05 | A malformed id in the path (wrong type) returns `404` or `422` per D-39. | `int: test_API_05_malformed_path_id` |
 | API-06 | Unknown JSON fields in request bodies are rejected or ignored per D-23. | `int: test_API_06_unknown_body_fields` |
+| API-07 | `GET /api/health` returns `200` with `{"status": "ok"}`, needs no token, and doesn't touch the database. | `int: test_API_07_health_returns_ok` |
 
 ## 12. Persistence (DATA)
 
