@@ -119,8 +119,9 @@ def add_seats_to_event(
     request: AddSeatsRequest,
     _admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
+    clock: Annotated[Clock, Depends(get_clock)],
 ) -> EventResponse:
-    return EventResponse.of(add_seats(session, event_id, request.seats))
+    return EventResponse.of(add_seats(session, clock, event_id, request.seats))
 
 
 @router.get("", response_model=list[EventResponse])

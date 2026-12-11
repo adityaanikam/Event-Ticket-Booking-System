@@ -6,7 +6,7 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.clock import Clock
-from app.domain.errors import EventNotFoundError
+from app.domain.errors import EventAlreadyStartedError, EventNotFoundError
 from app.domain.events import (
     EventFilters,
     ensure_not_started,
@@ -82,10 +82,15 @@ def update_event(
     return event
 
 
-def add_seats(session: Session, event_id: uuid.UUID, seats: int) -> Event:
-    event = EventRepository(session).add_seats(event_id, seats)
+def add_seats(session: Session, clock: Clock, event_id: uuid.UUID, seats: int) -> Event:
+    now = clock.now()
+    events = EventRepository(session)
+    event = events.add_seats(event_id, seats, now)
     if event is None:
-        raise EventNotFoundError
+        # The UPDATE matched no row: work out which of its conditions failed.
+        if events.get(event_id) is None:
+            raise EventNotFoundError
+        raise EventAlreadyStartedError  # D-27: no seats added once the event has started
     session.commit()
     return event
 
