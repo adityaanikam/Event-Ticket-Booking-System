@@ -1,7 +1,9 @@
 import uuid
 
 import bcrypt
+import pytest
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 EMAIL = "ada@example.com"
@@ -45,3 +47,41 @@ def test_AUTH_03_register_response_never_contains_password_fields(client, db: Se
     assert not any("password" in key for key in response.json())
     assert PASSWORD not in response.text
     assert user.password_hash not in response.text
+
+
+def user_count(db: Session) -> int:
+    return db.execute(text("SELECT count(*) FROM users")).scalar_one()
+
+
+def error_of(response) -> tuple[int, str | None]:
+    return response.status_code, response.json().get("error", {}).get("code")
+
+
+def test_AUTH_04_duplicate_email_is_rejected_and_no_user_is_created(client, db: Session):
+    assert register(client).status_code == 201
+
+    response = register(client, password="another-password")
+
+    assert error_of(response) == (409, "EMAIL_TAKEN")
+    assert user_count(db) == 1
+
+
+def test_AUTH_05_email_differing_only_in_case_is_treated_as_duplicate(client, db: Session):
+    assert register(client, email="ada@example.com").status_code == 201
+
+    response = register(client, email="ADA@Example.COM")
+
+    assert error_of(response) == (409, "EMAIL_TAKEN")
+    assert user_count(db) == 1
+
+
+def test_AUTH_05_database_rejects_emails_differing_only_in_case(db: Session):
+    insert = text(
+        "INSERT INTO users (id, email, password_hash) VALUES (gen_random_uuid(), :email, 'x')"
+    )
+    db.execute(insert, {"email": "ada@example.com"})
+
+    with pytest.raises(IntegrityError), db.begin_nested():
+        db.execute(insert, {"email": "ADA@example.com"})
+
+    assert user_count(db) == 1
