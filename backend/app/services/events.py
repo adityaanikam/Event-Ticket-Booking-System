@@ -41,3 +41,8 @@ def create_event(session: Session, clock: Clock, new_event: NewEvent) -> Event:
 
 def list_upcoming_events(session: Session, clock: Clock) -> list[Event]:
     return EventRepository(session).list_upcoming(now=clock.now())
+
+
+def search_events(session: Session, clock: Clock, name: str | None) -> list[Event]:
+    """D-15: search only looks at upcoming events."""
+    return EventRepository(session).list_upcoming(now=clock.now(), name=name)

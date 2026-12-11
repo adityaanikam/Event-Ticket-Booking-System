@@ -10,7 +10,7 @@ from app.api.security import get_current_user, require_admin
 from app.clock import Clock
 from app.dependencies import get_clock, get_session
 from app.repositories.models import Event, User
-from app.services.events import NewEvent, create_event, list_upcoming_events
+from app.services.events import NewEvent, create_event, list_upcoming_events, search_events
 
 router = APIRouter(prefix="/events")
 
@@ -67,3 +67,13 @@ def list_upcoming(
     clock: Annotated[Clock, Depends(get_clock)],
 ) -> list[EventResponse]:
     return [EventResponse.of(event) for event in list_upcoming_events(session, clock)]
+
+
+@router.get("/search", response_model=list[EventResponse])
+def search(
+    _user: Annotated[User, Depends(get_current_user)],  # D-09: a valid token is required
+    session: Annotated[Session, Depends(get_session)],
+    clock: Annotated[Clock, Depends(get_clock)],
+    name: str | None = None,
+) -> list[EventResponse]:
+    return [EventResponse.of(event) for event in search_events(session, clock, name=name)]
