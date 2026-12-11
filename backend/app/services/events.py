@@ -43,6 +43,17 @@ def list_upcoming_events(session: Session, clock: Clock) -> list[Event]:
     return EventRepository(session).list_upcoming(now=clock.now())
 
 
-def search_events(session: Session, clock: Clock, name: str | None) -> list[Event]:
+def search_events(
+    session: Session,
+    clock: Clock,
+    name: str | None = None,
+    venue: str | None = None,
+    category: str | None = None,
+) -> list[Event]:
     """D-15: search only looks at upcoming events."""
-    return EventRepository(session).list_upcoming(now=clock.now(), name=name)
+    return EventRepository(session).list_upcoming(
+        now=clock.now(),
+        name=name,
+        venue=venue,
+        category=None if category is None else normalise_category(category),
+    )

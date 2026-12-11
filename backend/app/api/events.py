@@ -75,5 +75,8 @@ def search(
     session: Annotated[Session, Depends(get_session)],
     clock: Annotated[Clock, Depends(get_clock)],
     name: str | None = None,
+    venue: str | None = None,
+    category: str | None = None,
 ) -> list[EventResponse]:
-    return [EventResponse.of(event) for event in search_events(session, clock, name=name)]
+    found = search_events(session, clock, name=name, venue=venue, category=category)
+    return [EventResponse.of(event) for event in found]

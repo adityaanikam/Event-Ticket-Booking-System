@@ -23,14 +23,25 @@ class EventRepository:
             raise
         return event
 
-    def list_upcoming(self, now: datetime, name: str | None = None) -> list[Event]:
+    def list_upcoming(
+        self,
+        now: datetime,
+        name: str | None = None,
+        venue: str | None = None,
+        category: str | None = None,
+    ) -> list[Event]:
         """Events that have not started (D-10: an event starting exactly now has started).
 
-        `name` keeps only events whose name contains it, ignoring case (D-14).
+        `name` and `venue` keep events containing the text, ignoring case (D-14);
+        `category` must match exactly.
         """
         query = select(Event).where(Event.starts_at > now)
         if name is not None:
             query = query.where(Event.name.ilike(f"%{name}%"))
+        if venue is not None:
+            query = query.where(Event.venue.ilike(f"%{venue}%"))
+        if category is not None:
+            query = query.where(Event.category == category)
         return list(self._session.scalars(query.order_by(Event.starts_at, Event.id)))
 
 
