@@ -3,7 +3,14 @@ from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
-from pydantic import AwareDatetime, BaseModel, Field, StrictInt, StringConstraints
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictInt,
+    StringConstraints,
+)
 from sqlalchemy.orm import Session
 
 from app.api.security import get_current_user, require_admin
@@ -25,6 +32,9 @@ router = APIRouter(prefix="/events")
 
 class EventUpdateRequest(BaseModel):
     """The editable fields; PUT replaces all of them (D-22)."""
+
+    # D-23: a field that may not be set here (e.g. seats_available) is rejected, not ignored.
+    model_config = ConfigDict(extra="forbid")
 
     event_code: str
     name: str
