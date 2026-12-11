@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 
+from app.domain.errors import InvertedRangeError
+
 
 def normalise_event_code(code: str) -> str:
     """D-18: codes compare case-insensitively, so they are stored trimmed and upper-cased."""
@@ -38,6 +40,13 @@ class EventFilters:
     min_price: Decimal | None = None
     max_price: Decimal | None = None
 
+    def __post_init__(self) -> None:
+        """D-16: an inverted range is rejected rather than silently matching nothing."""
+        if _inverted(self.min_price, self.max_price):
+            raise InvertedRangeError("min_price is greater than max_price.")
+        if _inverted(self.date_from, self.date_to):
+            raise InvertedRangeError("date_from is after date_to.")
+
     @property
     def category_key(self) -> str | None:
         """D-17: compare against the stored, normalised form."""
@@ -52,3 +61,8 @@ class EventFilters:
     def starts_before(self) -> datetime | None:
         """D-16: exclusive upper bound on starts_at."""
         return None if self.date_to is None else end_of_utc_day(self.date_to)
+
+
+def _inverted[T: (Decimal, date)](lower: T | None, upper: T | None) -> bool:
+    """Equal bounds are a valid one-value range; a missing bound never inverts."""
+    return lower is not None and upper is not None and lower > upper

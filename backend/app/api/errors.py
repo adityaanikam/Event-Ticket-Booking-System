@@ -7,6 +7,7 @@ from app.domain.errors import (
     EventCodeTakenError,
     ForbiddenError,
     InvalidCredentialsError,
+    InvertedRangeError,
     NotAuthenticatedError,
 )
 
@@ -22,6 +23,11 @@ def install_error_handlers(app: FastAPI) -> None:
         return error_response(
             status.HTTP_422_UNPROCESSABLE_CONTENT, "VALIDATION_ERROR", _describe(error)
         )
+
+    @app.exception_handler(InvertedRangeError)
+    def inverted_range(_: Request, error: InvertedRangeError) -> JSONResponse:
+        # The message names the fields only, never the submitted values.
+        return error_response(status.HTTP_422_UNPROCESSABLE_CONTENT, "VALIDATION_ERROR", str(error))
 
     @app.exception_handler(EmailTakenError)
     def email_taken(_: Request, __: EmailTakenError) -> JSONResponse:

@@ -16,3 +16,7 @@ class ForbiddenError(Exception):
 
 class EventCodeTakenError(Exception):
     """Another event already uses this code (compared trimmed and case-insensitively)."""
+
+
+class InvertedRangeError(Exception):
+    """A search range has its lower bound above its upper bound (D-16)."""
