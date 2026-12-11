@@ -1,0 +1,6 @@
+
+
+# Default template: NO AI trailer. Use this for commits you wrote entirely yourself.
+# For AI-assisted commits use:  git cai   (it opens .gitmessage-ai, which includes the trailer)
+# Subject: type(area): what changed      e.g. test(booking): reject zero tickets
+# Types: test = RED, feat/fix = GREEN, refactor = REFACTOR, chore, docs, ci
