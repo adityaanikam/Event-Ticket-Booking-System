@@ -21,4 +21,5 @@ def ensure_enough_seats(tickets: int, seats_available: int) -> None:
 
 
 def total_price(unit_price: Decimal, tickets: int) -> Decimal:
-    """STUB (RED): not implemented yet."""
+    """D-38: exact Decimal arithmetic; the result keeps the unit price's two decimal places."""
+    return unit_price * tickets
