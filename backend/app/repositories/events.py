@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.domain.errors import EventCodeTakenError
 from app.domain.events import EventFilters
+from app.repositories.constraints import violated_constraint
 from app.repositories.models import UNIQUE_EVENT_CODE, Event
 
 NO_FILTERS = EventFilters()  # frozen, so one shared instance is safe as a default
@@ -87,11 +88,6 @@ class EventRepository:
             with self._session.begin_nested():
                 yield
         except IntegrityError as error:
-            if _violated_constraint(error) == UNIQUE_EVENT_CODE:
+            if violated_constraint(error) == UNIQUE_EVENT_CODE:
                 raise EventCodeTakenError from error
             raise
-
-
-def _violated_constraint(error: IntegrityError) -> str | None:
-    diagnostics = getattr(error.orig, "diag", None)
-    return getattr(diagnostics, "constraint_name", None)
