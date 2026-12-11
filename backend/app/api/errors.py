@@ -2,7 +2,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.domain.errors import EmailTakenError
+from app.domain.errors import EmailTakenError, InvalidCredentialsError
 
 
 def error_response(status_code: int, code: str, message: str) -> JSONResponse:
@@ -21,6 +21,13 @@ def install_error_handlers(app: FastAPI) -> None:
     def email_taken(_: Request, __: EmailTakenError) -> JSONResponse:
         return error_response(
             status.HTTP_409_CONFLICT, "EMAIL_TAKEN", "An account with this email already exists."
+        )
+
+    @app.exception_handler(InvalidCredentialsError)
+    def invalid_credentials(_: Request, __: InvalidCredentialsError) -> JSONResponse:
+        # One message for unknown email and wrong password, so neither is revealed (AUTH-11).
+        return error_response(
+            status.HTTP_401_UNAUTHORIZED, "INVALID_CREDENTIALS", "Invalid email or password."
         )
 
 
