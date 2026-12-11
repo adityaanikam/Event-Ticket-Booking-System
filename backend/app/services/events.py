@@ -1,0 +1,39 @@
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal
+
+from sqlalchemy.orm import Session
+
+from app.clock import Clock
+from app.domain.events import normalise_category, normalise_event_code
+from app.repositories.events import EventRepository
+from app.repositories.models import Event
+
+
+@dataclass(frozen=True)
+class NewEvent:
+    event_code: str
+    name: str
+    venue: str
+    category: str
+    starts_at: datetime
+    ticket_price: Decimal
+    seats_available: int
+
+
+def create_event(session: Session, clock: Clock, new_event: NewEvent) -> Event:
+    now = clock.now()
+    event = EventRepository(session).add(
+        Event(
+            event_code=normalise_event_code(new_event.event_code),
+            name=new_event.name,
+            venue=new_event.venue,
+            category=normalise_category(new_event.category),
+            starts_at=new_event.starts_at,
+            ticket_price=new_event.ticket_price,
+            seats_available=new_event.seats_available,
+            created_at=now,
+        )
+    )
+    session.commit()
+    return event
