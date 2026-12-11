@@ -24,3 +24,8 @@ def get_current_user(
     if credentials is None:
         raise NotAuthenticatedError
     return authenticate(session, clock, settings, credentials.credentials)
+
+
+def require_admin() -> None:
+    """STUB (RED for AUTH-16): lets everyone through. Replaced in the GREEN step."""
+    return None
