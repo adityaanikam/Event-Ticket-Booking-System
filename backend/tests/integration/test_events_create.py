@@ -1,0 +1,75 @@
+import uuid
+from datetime import UTC, datetime
+from decimal import Decimal
+
+import pytest
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.clock import FixedClock
+from app.services.admin_seed import seed_admin
+
+ADMIN_EMAIL = "admin@example.com"
+PASSWORD = "correct-horse-battery"
+STARTS_AT = datetime(2026, 7, 1, 18, 30, tzinfo=UTC)  # a month after the test clock's now
+
+VALID_EVENT = {
+    "event_code": "ROCK-2026",
+    "name": "Rock Night",
+    "venue": "City Arena",
+    "category": "concert",
+    "starts_at": "2026-07-01T18:30:00Z",
+    "ticket_price": "49.99",
+    "seats_available": 100,
+}
+
+
+@pytest.fixture
+def admin_headers(client, db: Session) -> dict[str, str]:
+    seed_admin(db, email=ADMIN_EMAIL, password=PASSWORD)
+    response = client.post("/api/auth/login", json={"email": ADMIN_EMAIL, "password": PASSWORD})
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+def create_event(client, headers, **overrides):
+    return client.post("/api/events", json={**VALID_EVENT, **overrides}, headers=headers)
+
+
+def stored_events(db: Session):
+    return db.execute(
+        text(
+            "SELECT id, event_code, name, venue, category, starts_at, ticket_price,"
+            " seats_available, created_at FROM events"
+        )
+    ).all()
+
+
+def test_EVT_01_admin_creates_event(client, admin_headers, db: Session, clock: FixedClock):
+    response = create_event(client, admin_headers)
+
+    assert response.status_code == 201
+    body = response.json()
+    assert uuid.UUID(body["id"])
+    assert datetime.fromisoformat(body["starts_at"]) == STARTS_AT
+    assert body == {**VALID_EVENT, "id": body["id"], "starts_at": body["starts_at"]}
+    [event] = stored_events(db)
+    assert (str(event.id), event.starts_at, event.ticket_price, event.created_at) == (
+        body["id"],
+        STARTS_AT,
+        Decimal("49.99"),
+        clock.now(),
+    )
+
+
+def test_EVT_04_event_code_is_stored_trimmed_and_upper_cased(client, admin_headers, db: Session):
+    response = create_event(client, admin_headers, event_code="  rock-2026 ")
+
+    assert (response.status_code, response.json().get("event_code")) == (201, "ROCK-2026")
+    assert [event.event_code for event in stored_events(db)] == ["ROCK-2026"]
+
+
+def test_EVT_07_category_is_stored_trimmed_and_lower_cased(client, admin_headers, db: Session):
+    response = create_event(client, admin_headers, category="  Concert ")
+
+    assert (response.status_code, response.json().get("category")) == (201, "concert")
+    assert [event.category for event in stored_events(db)] == ["concert"]
