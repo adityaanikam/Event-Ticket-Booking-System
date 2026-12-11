@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -137,3 +137,22 @@ def test_EVT_13_non_integer_or_negative_seats_are_rejected(
     response = create_event(client, admin_headers, seats_available=seats)
 
     assert_rejected_and_nothing_stored(response, db)
+
+
+@pytest.mark.parametrize(
+    "offset",
+    [
+        pytest.param(timedelta(0), id="exactly_now"),
+        pytest.param(timedelta(seconds=-1), id="one_second_ago"),
+        pytest.param(timedelta(days=-30), id="last_month"),
+    ],
+)
+def test_EVT_10_event_cannot_be_scheduled_in_the_past(
+    client, admin_headers, db: Session, clock: FixedClock, offset
+):
+    response = create_event(
+        client, admin_headers, starts_at=(clock.now() + offset).isoformat()
+    )
+
+    assert error_of(response) == (422, "EVENT_IN_PAST")
+    assert stored_events(db) == []
