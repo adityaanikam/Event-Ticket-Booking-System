@@ -184,3 +184,43 @@ def test_EVT_58_update_of_started_event_is_rejected(
     assert response.status_code == 409
     assert error_code(response) == "EVENT_ALREADY_STARTED"
     assert stored_row(db, event["id"]) == before
+
+
+def test_AUTH_16_non_admin_cannot_update_and_state_is_unchanged(
+    client, admin_headers, user_headers, create_event, original, clock
+):
+    event = create_event(original)
+
+    response = update(client, user_headers, event["id"], replacement(clock))
+
+    assert response.status_code == 403
+    assert error_code(response) == "FORBIDDEN"
+    assert listed(client, admin_headers)[event["id"]] == event
+
+
+def test_AUTH_12_update_without_token_is_rejected(
+    client, admin_headers, create_event, original, clock
+):
+    event = create_event(original)
+
+    response = update(client, {}, event["id"], replacement(clock))
+
+    assert response.status_code == 401
+    assert error_code(response) == "UNAUTHORIZED"
+    assert listed(client, admin_headers)[event["id"]] == event
+
+
+@pytest.mark.parametrize(
+    "missing", ["event_code", "name", "venue", "category", "starts_at", "ticket_price"]
+)
+def test_EVT_55_update_requires_full_replacement(
+    client, admin_headers, create_event, original, clock, missing
+):
+    event = create_event(original)
+    body = {field: value for field, value in replacement(clock).items() if field != missing}
+
+    response = update(client, admin_headers, event["id"], body)
+
+    assert response.status_code == 422
+    assert error_code(response) == "VALIDATION_ERROR"
+    assert listed(client, admin_headers)[event["id"]] == event

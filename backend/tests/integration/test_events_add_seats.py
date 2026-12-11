@@ -1,3 +1,4 @@
+import uuid
 from datetime import timedelta
 
 import pytest
@@ -96,3 +97,11 @@ def test_EVT_73_add_seats_to_started_event_is_rejected(
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "EVENT_ALREADY_STARTED"
     assert stored_seats(db, event["id"]) == 100
+
+
+def test_EVT_72_add_seats_to_unknown_event_returns_404(client, admin_headers, event):
+    response = add_seats(client, admin_headers, str(uuid.uuid4()), {"seats": 50})
+
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "NOT_FOUND"
+    assert stored(client, admin_headers, event["id"]) == event

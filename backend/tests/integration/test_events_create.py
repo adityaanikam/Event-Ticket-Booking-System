@@ -156,3 +156,19 @@ def test_EVT_10_event_cannot_be_scheduled_in_the_past(
 
     assert error_of(response) == (422, "EVENT_IN_PAST")
     assert stored_events(db) == []
+
+
+def test_AUTH_16_non_admin_cannot_create_and_state_is_unchanged(
+    client, user_headers, db: Session
+):
+    response = create_event(client, user_headers)
+
+    assert error_of(response) == (403, "FORBIDDEN")
+    assert stored_events(db) == []
+
+
+def test_AUTH_12_create_without_token_is_rejected(client, db: Session):
+    response = create_event(client, {})
+
+    assert error_of(response) == (401, "UNAUTHORIZED")
+    assert stored_events(db) == []

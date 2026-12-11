@@ -79,3 +79,13 @@ def test_AUTH_12_delete_without_token_is_rejected(client, admin_headers, create_
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "UNAUTHORIZED"
     assert listed_ids(client, admin_headers) == {event["id"]}
+
+
+def test_EVT_68_code_reuse_after_delete(client, admin_headers, create_event):
+    deleted = create_event("ROCK-01")
+    assert delete(client, admin_headers, deleted["id"]).status_code == 204
+
+    reused = create_event("ROCK-01")
+
+    assert reused["id"] != deleted["id"]
+    assert listed_ids(client, admin_headers) == {reused["id"]}

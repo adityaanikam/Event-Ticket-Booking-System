@@ -176,3 +176,62 @@ def test_EVT_41_like_wildcards_are_matched_literally(
     response = search(client, user_headers, **{field: term})
 
     assert found_codes(response) == expected
+
+
+@pytest.mark.parametrize(
+    ("bound", "expected"),
+    [
+        pytest.param({"date_from": "2026-06-03"}, ["SECOND", "THIRD"], id="date_from"),
+        pytest.param({"date_to": "2026-06-03"}, ["FIRST", "SECOND"], id="date_to"),
+        pytest.param({"min_price": "20.00"}, ["SECOND", "THIRD"], id="min_price"),
+        pytest.param({"max_price": "20.00"}, ["FIRST", "SECOND"], id="max_price"),
+    ],
+)
+def test_EVT_35_open_ended_ranges_work(client, user_headers, create_event, bound, expected):
+    # The test clock's now is 2026-06-01 12:00 UTC, so these start on 2, 3 and 4 June.
+    create_event("FIRST", days=1, ticket_price="10.00")
+    create_event("SECOND", days=2, ticket_price="20.00")
+    create_event("THIRD", days=3, ticket_price="30.00")
+
+    response = search(client, user_headers, **bound)
+
+    assert found_codes(response) == expected
+
+
+def test_EVT_37_search_without_filters_equals_list(client, user_headers, create_event):
+    create_event("LATER", days=3)
+    create_event("SOONER", days=1)
+
+    response = search(client, user_headers)
+
+    assert response.status_code == 200
+    assert response.json() == client.get("/api/events", headers=user_headers).json()
+    assert found_codes(response) == ["SOONER", "LATER"]
+
+
+def test_EVT_38_search_excludes_started_events(client, user_headers, create_event, clock):
+    create_event("STARTED", starts_at=(clock.now() + timedelta(minutes=10)).isoformat())
+    create_event("LATER", days=1)
+    clock.advance(timedelta(minutes=30))  # within the 60-minute token lifetime
+
+    assert found_codes(search(client, user_headers)) == ["LATER"]
+    assert found_codes(search(client, user_headers, name="some event")) == ["LATER"]
+
+
+@pytest.mark.parametrize(
+    "filters",
+    [
+        pytest.param({"date_from": "2026-02-30"}, id="impossible_date"),
+        pytest.param({"date_to": "tomorrow"}, id="date_not_iso"),
+        pytest.param({"min_price": "abc"}, id="price_not_numeric"),
+        pytest.param({"max_price": "ten"}, id="price_in_words"),
+    ],
+)
+def test_EVT_40_malformed_filter_is_rejected(client, user_headers, create_event, filters):
+    create_event("GIG", days=1)
+
+    response = search(client, user_headers, **filters)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert found_codes(client.get("/api/events", headers=user_headers)) == ["GIG"]
