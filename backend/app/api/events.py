@@ -21,6 +21,7 @@ from app.repositories.models import Event, User
 from app.services.events import (
     EventChanges,
     NewEvent,
+    add_seats,
     create_event,
     list_upcoming_events,
     search_events,
@@ -48,6 +49,10 @@ class EventCreateRequest(EventUpdateRequest):
     """The editable fields plus the initial seats, which only create may set (D-23)."""
 
     seats_available: StrictInt = Field(ge=0)  # D-20; CLAUDE.md: integers are strict
+
+
+class AddSeatsRequest(BaseModel):
+    seats: StrictInt = Field(ge=1)  # CLAUDE.md: integers from the client are strict
 
 
 class EventResponse(BaseModel):
@@ -95,6 +100,16 @@ def update(
 ) -> EventResponse:
     event = update_event(session, clock, event_id, EventChanges(**request.model_dump()))
     return EventResponse.of(event)
+
+
+@router.post("/{event_id}/add-seats", response_model=EventResponse)
+def add_seats_to_event(
+    event_id: uuid.UUID,
+    request: AddSeatsRequest,
+    _admin: Annotated[User, Depends(require_admin)],
+    session: Annotated[Session, Depends(get_session)],
+) -> EventResponse:
+    return EventResponse.of(add_seats(session, event_id, request.seats))
 
 
 @router.get("", response_model=list[EventResponse])

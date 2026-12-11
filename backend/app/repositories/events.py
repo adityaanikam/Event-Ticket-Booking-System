@@ -3,7 +3,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -36,6 +36,16 @@ class EventRepository:
             for field, value in values.items():
                 setattr(event, field, value)
         return event
+
+    def add_seats(self, event_id: uuid.UUID, seats: int) -> Event | None:
+        """One atomic UPDATE, so concurrent bookings and additions never lose an update (D-36)."""
+        statement = (
+            update(Event)
+            .where(Event.id == event_id)
+            .values(seats_available=Event.seats_available + seats)
+            .returning(Event)
+        )
+        return self._session.scalars(statement).one_or_none()
 
     def list_upcoming(self, now: datetime, filters: EventFilters = NO_FILTERS) -> list[Event]:
         """Events that have not started (D-10: an event starting exactly now has started).

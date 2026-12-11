@@ -80,6 +80,14 @@ def update_event(
     return event
 
 
+def add_seats(session: Session, event_id: uuid.UUID, seats: int) -> Event:
+    event = EventRepository(session).add_seats(event_id, seats)
+    if event is None:
+        raise EventNotFoundError
+    session.commit()
+    return event
+
+
 def list_upcoming_events(session: Session, clock: Clock) -> list[Event]:
     return EventRepository(session).list_upcoming(now=clock.now())
 
