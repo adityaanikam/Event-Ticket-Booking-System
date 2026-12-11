@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
-from pydantic import AwareDatetime, BaseModel, StrictInt
+from pydantic import AwareDatetime, BaseModel, Field, StrictInt, StringConstraints
 from sqlalchemy.orm import Session
 
 from app.api.security import require_admin
@@ -19,10 +19,10 @@ class EventCreateRequest(BaseModel):
     event_code: str
     name: str
     venue: str
-    category: str
+    category: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]  # D-17
     starts_at: AwareDatetime  # CLAUDE.md: naive datetimes are rejected
-    ticket_price: Decimal
-    seats_available: StrictInt  # CLAUDE.md: integers from the client are strict
+    ticket_price: Decimal = Field(ge=0)  # D-21
+    seats_available: StrictInt = Field(ge=0)  # D-20; CLAUDE.md: integers are strict
 
 
 class EventResponse(BaseModel):
