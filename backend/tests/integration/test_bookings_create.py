@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime, timedelta
 from decimal import Decimal
+from functools import partial
 
 import pytest
 from sqlalchemy import text
@@ -12,25 +13,9 @@ from app.repositories.constraints import violated_constraint
 
 
 @pytest.fixture
-def create_event(client, admin_headers, clock: FixedClock):
-    def create(starts_in: timedelta, seats_available: int = 100) -> dict:
-        response = client.post(
-            "/api/events",
-            headers=admin_headers,
-            json={
-                "event_code": "ROCK-01",
-                "name": "Rock Night",
-                "venue": "City Arena",
-                "category": "concert",
-                "starts_at": (clock.now() + starts_in).isoformat(),
-                "ticket_price": "19.99",
-                "seats_available": seats_available,
-            },
-        )
-        assert response.status_code == 201
-        return response.json()
-
-    return create
+def create_event(create_event):
+    """Every event here costs 19.99, so the expected totals (39.98, 99950.00) stay exact."""
+    return partial(create_event, ticket_price="19.99")
 
 
 @pytest.fixture

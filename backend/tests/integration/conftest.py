@@ -1,8 +1,11 @@
-"""Login fixtures shared by integration tests that call protected endpoints."""
+"""Login and event fixtures shared by integration tests that call protected endpoints."""
+
+from datetime import timedelta
 
 import pytest
 from sqlalchemy.orm import Session
 
+from app.clock import FixedClock
 from app.config import Settings
 from app.services.admin_seed import seed_admin
 
@@ -29,3 +32,28 @@ def admin_headers(client, db: Session, test_settings: Settings) -> dict[str, str
 def user_headers(client) -> dict[str, str]:
     client.post("/api/auth/register", json={"email": "user@example.com", "password": PASSWORD})
     return bearer(client, "user@example.com")
+
+
+@pytest.fixture
+def create_event(client, admin_headers, clock: FixedClock):
+    """Creates an event through the API, `starts_in` after the clock's now.
+
+    Every field can be overridden, e.g. `create_event(event_code="JAZZ-01", seats_available=5)`.
+    """
+
+    def create(starts_in: timedelta = timedelta(days=10), **overrides) -> dict:
+        body = {
+            "event_code": "ROCK-01",
+            "name": "Rock Night",
+            "venue": "City Arena",
+            "category": "concert",
+            "starts_at": (clock.now() + starts_in).isoformat(),
+            "ticket_price": "25.00",
+            "seats_available": 100,
+            **overrides,
+        }
+        response = client.post("/api/events", headers=admin_headers, json=body)
+        assert response.status_code == 201
+        return response.json()
+
+    return create

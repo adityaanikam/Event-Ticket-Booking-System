@@ -5,30 +5,6 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.clock import FixedClock
-
-
-@pytest.fixture
-def create_event(client, admin_headers, clock: FixedClock):
-    def create(starts_in: timedelta) -> dict:
-        response = client.post(
-            "/api/events",
-            headers=admin_headers,
-            json={
-                "event_code": "ROCK-01",
-                "name": "Rock Night",
-                "venue": "City Arena",
-                "category": "concert",
-                "starts_at": (clock.now() + starts_in).isoformat(),
-                "ticket_price": "25.00",
-                "seats_available": 100,
-            },
-        )
-        assert response.status_code == 201
-        return response.json()
-
-    return create
-
 
 @pytest.fixture
 def event(create_event) -> dict:

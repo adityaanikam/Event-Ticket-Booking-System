@@ -8,35 +8,15 @@ from app.clock import FixedClock
 
 
 @pytest.fixture
-def create_event(client, admin_headers, clock: FixedClock):
-    def create(code: str, name: str, days: int) -> dict:
-        response = client.post(
-            "/api/events",
-            headers=admin_headers,
-            json={
-                "event_code": code,
-                "name": name,
-                "venue": "City Arena",
-                "category": "concert",
-                "starts_at": (clock.now() + timedelta(days=days)).isoformat(),
-                "ticket_price": "19.99",
-                "seats_available": 100,
-            },
-        )
-        assert response.status_code == 201
-        return response.json()
-
-    return create
-
-
-@pytest.fixture
 def rock(create_event) -> dict:
-    return create_event("ROCK-01", "Rock Night", days=10)
+    return create_event(event_code="ROCK-01", name="Rock Night", ticket_price="19.99")
 
 
 @pytest.fixture
 def jazz(create_event) -> dict:
-    return create_event("JAZZ-01", "Jazz Evening", days=20)
+    return create_event(
+        timedelta(days=20), event_code="JAZZ-01", name="Jazz Evening", ticket_price="19.99"
+    )
 
 
 def book(client, headers, event_id: str, tickets: int = 1) -> dict:

@@ -6,11 +6,12 @@ from sqlalchemy.orm import Session
 
 from app.clock import Clock
 from app.domain.bookings import ensure_enough_seats, ensure_valid_ticket_count, total_price
-from app.domain.errors import EventNotFoundError, InsufficientSeatsError
+from app.domain.errors import InsufficientSeatsError
 from app.domain.events import ensure_not_started
 from app.repositories.bookings import BookingRepository
 from app.repositories.events import EventRepository
 from app.repositories.models import BOOKING_CONFIRMED, Booking, Event
+from app.services.events import existing_event
 
 
 def book_tickets(
@@ -42,9 +43,7 @@ def _raise_why_seats_were_not_taken(
     events: EventRepository, event_id: uuid.UUID, tickets: int, now: datetime
 ) -> NoReturn:
     """The conditional UPDATE matched no row: report the rule that failed, started first (D-31)."""
-    event = events.get(event_id)
-    if event is None:
-        raise EventNotFoundError
+    event = existing_event(events, event_id)
     ensure_not_started(event.starts_at, now)
     ensure_enough_seats(tickets, event.seats_available)
     raise InsufficientSeatsError  # seats changed between the UPDATE and this read
