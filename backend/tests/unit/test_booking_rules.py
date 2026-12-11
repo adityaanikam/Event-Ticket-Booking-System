@@ -1,7 +1,16 @@
+from datetime import UTC, datetime, timedelta
+
 import pytest
 
 from app.domain.bookings import ensure_enough_seats, ensure_valid_ticket_count
-from app.domain.errors import InsufficientSeatsError, InvalidTicketCountError
+from app.domain.errors import (
+    EventAlreadyStartedError,
+    InsufficientSeatsError,
+    InvalidTicketCountError,
+)
+from app.domain.events import ensure_not_started
+
+STARTS_AT = datetime(2026, 7, 1, 18, 30, tzinfo=UTC)
 
 
 @pytest.mark.parametrize("tickets", [0, -1], ids=["zero", "negative"])
@@ -39,3 +48,13 @@ def test_BKG_08_more_tickets_than_available_is_rejected(tickets, seats_available
 )
 def test_BKG_09_tickets_up_to_seats_available_are_accepted(tickets, seats_available):
     ensure_enough_seats(tickets, seats_available)
+
+
+def test_BKG_11_started_event_is_not_bookable():
+    # D-10: an event has started once now >= starts_at, so exactly at its start is too late.
+    with pytest.raises(EventAlreadyStartedError):
+        ensure_not_started(STARTS_AT, now=STARTS_AT)
+
+
+def test_BKG_11_event_one_second_before_start_is_bookable():
+    ensure_not_started(STARTS_AT, now=STARTS_AT - timedelta(seconds=1))
