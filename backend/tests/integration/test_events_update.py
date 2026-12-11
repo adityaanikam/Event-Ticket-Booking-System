@@ -1,0 +1,114 @@
+import uuid
+from datetime import datetime, timedelta
+
+import pytest
+
+from app.clock import FixedClock
+
+
+@pytest.fixture
+def original(clock: FixedClock) -> dict:
+    return {
+        "event_code": "ROCK-01",
+        "name": "Rock Night",
+        "venue": "City Arena",
+        "category": "concert",
+        "starts_at": (clock.now() + timedelta(days=10)).isoformat(),
+        "ticket_price": "25.00",
+        "seats_available": 100,
+    }
+
+
+@pytest.fixture
+def create_event(client, admin_headers):
+    def create(body: dict) -> dict:
+        response = client.post("/api/events", headers=admin_headers, json=body)
+        assert response.status_code == 201
+        return response.json()
+
+    return create
+
+
+def replacement(clock: FixedClock, event_code: str = "ROCK-01") -> dict:
+    """Every editable field (D-22: full replacement); seats_available is not editable (D-23)."""
+    return {
+        "event_code": event_code,
+        "name": "Rock Night Reloaded",
+        "venue": "Riverside Park",
+        "category": "festival",
+        "starts_at": (clock.now() + timedelta(days=20)).isoformat(),
+        "ticket_price": "30.50",
+    }
+
+
+def update(client, headers, event_id: str, body: dict):
+    return client.put(f"/api/events/{event_id}", headers=headers, json=body)
+
+
+def listed(client, headers) -> dict[str, dict]:
+    response = client.get("/api/events", headers=headers)
+    assert response.status_code == 200
+    return {event["id"]: event for event in response.json()}
+
+
+def error_code(response) -> str | None:
+    return response.json().get("error", {}).get("code")
+
+
+def test_EVT_50_admin_updates_event(client, admin_headers, create_event, original, clock):
+    event = create_event(original)
+
+    response = update(client, admin_headers, event["id"], replacement(clock))
+
+    assert response.status_code == 200
+    body = response.json()
+    assert datetime.fromisoformat(body["starts_at"]) == clock.now() + timedelta(days=20)
+    expected = {
+        "id": event["id"],
+        "event_code": "ROCK-01",
+        "name": "Rock Night Reloaded",
+        "venue": "Riverside Park",
+        "category": "festival",
+        "starts_at": body["starts_at"],
+        "ticket_price": "30.50",
+        "seats_available": 100,
+    }
+    assert body == expected
+    assert listed(client, admin_headers)[event["id"]] == expected
+
+
+def test_EVT_51_update_to_existing_code_is_rejected_and_event_is_unchanged(
+    client, admin_headers, create_event, original, clock
+):
+    create_event({**original, "event_code": "JAZZ-01"})
+    event = create_event(original)
+
+    response = update(client, admin_headers, event["id"], replacement(clock, " jazz-01 "))
+
+    assert response.status_code == 409
+    assert error_code(response) == "EVENT_CODE_TAKEN"
+    assert listed(client, admin_headers)[event["id"]] == event
+
+
+def test_EVT_52_update_keeping_own_code_succeeds(
+    client, admin_headers, create_event, original, clock
+):
+    event = create_event(original)
+
+    response = update(client, admin_headers, event["id"], replacement(clock, "rock-01"))
+
+    assert response.status_code == 200
+    assert response.json()["event_code"] == "ROCK-01"
+    assert response.json()["name"] == "Rock Night Reloaded"
+
+
+def test_EVT_56_update_unknown_event_returns_404(
+    client, admin_headers, create_event, original, clock
+):
+    event = create_event(original)
+
+    response = update(client, admin_headers, str(uuid.uuid4()), replacement(clock))
+
+    assert response.status_code == 404
+    assert error_code(response) == "NOT_FOUND"
+    assert listed(client, admin_headers) == {event["id"]: event}
