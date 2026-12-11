@@ -127,3 +127,18 @@ def test_AUTH_07_password_of_exactly_eight_characters_is_accepted(client, db: Se
 
     assert response.status_code == 201
     assert user_count(db) == 1
+
+
+@pytest.mark.parametrize(
+    "extra_fields",
+    [{"role": "admin"}, {"is_admin": True}, {"role": "admin", "is_admin": True}],
+    ids=["role", "is_admin", "both"],
+)
+def test_AUTH_08_register_cannot_grant_admin_role(client, db: Session, extra_fields):
+    response = client.post(
+        "/api/auth/register", json={"email": EMAIL, "password": PASSWORD, **extra_fields}
+    )
+
+    assert (response.status_code, response.json()["is_admin"]) == (201, False)
+    [user] = stored_users(db)
+    assert user.is_admin is False
