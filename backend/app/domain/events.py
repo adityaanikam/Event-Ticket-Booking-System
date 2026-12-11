@@ -1,4 +1,6 @@
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
+from decimal import Decimal
 
 
 def normalise_event_code(code: str) -> str:
@@ -19,3 +21,34 @@ def start_of_utc_day(day: date) -> datetime:
 def end_of_utc_day(day: date) -> datetime:
     """D-16: `date_to` is inclusive, so the range ends (exclusive) at 00:00 UTC the next day."""
     return start_of_utc_day(day + timedelta(days=1))
+
+
+@dataclass(frozen=True)
+class EventFilters:
+    """Search filters (EVT-30..34). Every field is optional; `None` means "do not filter".
+
+    Fields are compared with `is not None`, never truthiness, so `min_price=0` still filters.
+    """
+
+    name: str | None = None
+    venue: str | None = None
+    category: str | None = None
+    date_from: date | None = None
+    date_to: date | None = None
+    min_price: Decimal | None = None
+    max_price: Decimal | None = None
+
+    @property
+    def category_key(self) -> str | None:
+        """D-17: compare against the stored, normalised form."""
+        return None if self.category is None else normalise_category(self.category)
+
+    @property
+    def starts_from(self) -> datetime | None:
+        """D-16: inclusive lower bound on starts_at."""
+        return None if self.date_from is None else start_of_utc_day(self.date_from)
+
+    @property
+    def starts_before(self) -> datetime | None:
+        """D-16: exclusive upper bound on starts_at."""
+        return None if self.date_to is None else end_of_utc_day(self.date_to)

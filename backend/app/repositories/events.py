@@ -1,12 +1,14 @@
 from datetime import datetime
-from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.domain.errors import EventCodeTakenError
+from app.domain.events import EventFilters
 from app.repositories.models import UNIQUE_EVENT_CODE, Event
+
+NO_FILTERS = EventFilters()  # frozen, so one shared instance is safe as a default
 
 
 class EventRepository:
@@ -24,38 +26,28 @@ class EventRepository:
             raise
         return event
 
-    def list_upcoming(
-        self,
-        now: datetime,
-        name: str | None = None,
-        venue: str | None = None,
-        category: str | None = None,
-        starts_from: datetime | None = None,
-        starts_before: datetime | None = None,
-        min_price: Decimal | None = None,
-        max_price: Decimal | None = None,
-    ) -> list[Event]:
+    def list_upcoming(self, now: datetime, filters: EventFilters = NO_FILTERS) -> list[Event]:
         """Events that have not started (D-10: an event starting exactly now has started).
 
         `name` and `venue` keep events containing the text, ignoring case (D-14);
-        `category` must match exactly. `starts_from` is inclusive, `starts_before` exclusive.
-        Price bounds are inclusive.
+        `category` must match exactly. Date bounds come from the filters (D-16);
+        price bounds are inclusive.
         """
         query = select(Event).where(Event.starts_at > now)
-        if name is not None:
-            query = query.where(Event.name.ilike(f"%{name}%"))
-        if venue is not None:
-            query = query.where(Event.venue.ilike(f"%{venue}%"))
-        if category is not None:
-            query = query.where(Event.category == category)
-        if starts_from is not None:
-            query = query.where(Event.starts_at >= starts_from)
-        if starts_before is not None:
-            query = query.where(Event.starts_at < starts_before)
-        if min_price is not None:
-            query = query.where(Event.ticket_price >= min_price)
-        if max_price is not None:
-            query = query.where(Event.ticket_price <= max_price)
+        if filters.name is not None:
+            query = query.where(Event.name.ilike(f"%{filters.name}%"))
+        if filters.venue is not None:
+            query = query.where(Event.venue.ilike(f"%{filters.venue}%"))
+        if filters.category_key is not None:
+            query = query.where(Event.category == filters.category_key)
+        if filters.starts_from is not None:
+            query = query.where(Event.starts_at >= filters.starts_from)
+        if filters.starts_before is not None:
+            query = query.where(Event.starts_at < filters.starts_before)
+        if filters.min_price is not None:
+            query = query.where(Event.ticket_price >= filters.min_price)
+        if filters.max_price is not None:
+            query = query.where(Event.ticket_price <= filters.max_price)
         return list(self._session.scalars(query.order_by(Event.starts_at, Event.id)))
 
 

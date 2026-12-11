@@ -1,5 +1,4 @@
 import uuid
-from datetime import date
 from decimal import Decimal
 from typing import Annotated
 
@@ -10,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.api.security import get_current_user, require_admin
 from app.clock import Clock
 from app.dependencies import get_clock, get_session
+from app.domain.events import EventFilters
 from app.repositories.models import Event, User
 from app.services.events import NewEvent, create_event, list_upcoming_events, search_events
 
@@ -75,23 +75,6 @@ def search(
     _user: Annotated[User, Depends(get_current_user)],  # D-09: a valid token is required
     session: Annotated[Session, Depends(get_session)],
     clock: Annotated[Clock, Depends(get_clock)],
-    name: str | None = None,
-    venue: str | None = None,
-    category: str | None = None,
-    date_from: date | None = None,
-    date_to: date | None = None,
-    min_price: Decimal | None = None,
-    max_price: Decimal | None = None,
+    filters: Annotated[EventFilters, Depends()],  # each field is an optional query parameter
 ) -> list[EventResponse]:
-    found = search_events(
-        session,
-        clock,
-        name=name,
-        venue=venue,
-        category=category,
-        date_from=date_from,
-        date_to=date_to,
-        min_price=min_price,
-        max_price=max_price,
-    )
-    return [EventResponse.of(event) for event in found]
+    return [EventResponse.of(event) for event in search_events(session, clock, filters)]

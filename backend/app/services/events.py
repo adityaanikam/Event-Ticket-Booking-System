@@ -1,16 +1,11 @@
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
 from app.clock import Clock
-from app.domain.events import (
-    end_of_utc_day,
-    normalise_category,
-    normalise_event_code,
-    start_of_utc_day,
-)
+from app.domain.events import EventFilters, normalise_category, normalise_event_code
 from app.repositories.events import EventRepository
 from app.repositories.models import Event
 
@@ -48,25 +43,6 @@ def list_upcoming_events(session: Session, clock: Clock) -> list[Event]:
     return EventRepository(session).list_upcoming(now=clock.now())
 
 
-def search_events(
-    session: Session,
-    clock: Clock,
-    name: str | None = None,
-    venue: str | None = None,
-    category: str | None = None,
-    date_from: date | None = None,
-    date_to: date | None = None,
-    min_price: Decimal | None = None,
-    max_price: Decimal | None = None,
-) -> list[Event]:
+def search_events(session: Session, clock: Clock, filters: EventFilters) -> list[Event]:
     """D-15: search only looks at upcoming events."""
-    return EventRepository(session).list_upcoming(
-        now=clock.now(),
-        name=name,
-        venue=venue,
-        category=None if category is None else normalise_category(category),
-        starts_from=None if date_from is None else start_of_utc_day(date_from),
-        starts_before=None if date_to is None else end_of_utc_day(date_to),
-        min_price=min_price,
-        max_price=max_price,
-    )
+    return EventRepository(session).list_upcoming(now=clock.now(), filters=filters)
