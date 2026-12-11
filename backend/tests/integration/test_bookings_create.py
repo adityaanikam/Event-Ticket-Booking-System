@@ -4,14 +4,16 @@ from decimal import Decimal
 
 import pytest
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.clock import FixedClock
+from app.repositories.constraints import violated_constraint
 
 
 @pytest.fixture
 def create_event(client, admin_headers, clock: FixedClock):
-    def create(starts_in: timedelta) -> dict:
+    def create(starts_in: timedelta, seats_available: int = 100) -> dict:
         response = client.post(
             "/api/events",
             headers=admin_headers,
@@ -22,7 +24,7 @@ def create_event(client, admin_headers, clock: FixedClock):
                 "category": "concert",
                 "starts_at": (clock.now() + starts_in).isoformat(),
                 "ticket_price": "19.99",
-                "seats_available": 100,
+                "seats_available": seats_available,
             },
         )
         assert response.status_code == 201
@@ -186,3 +188,86 @@ def test_EVT_57_price_change_does_not_alter_existing_bookings(
     assert response.json()["ticket_price"] == "99.00"
     [booking] = stored_bookings(db)
     assert (booking.unit_price, booking.total_price) == (Decimal("19.99"), Decimal("39.98"))
+
+
+def test_BKG_09_booking_all_remaining_seats_succeeds(client, user_headers, event, db: Session):
+    response = book(client, user_headers, event["id"], tickets=100)
+
+    assert response.status_code == 201
+    assert stored_seats(db, event["id"]) == 0
+
+
+def test_BKG_10_sold_out_event_cannot_be_booked(client, user_headers, event, db: Session):
+    assert book(client, user_headers, event["id"], tickets=100).status_code == 201
+
+    response = book(client, user_headers, event["id"], tickets=1)
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "INSUFFICIENT_SEATS"
+    assert stored_seats(db, event["id"]) == 0
+    assert len(stored_bookings(db)) == 1
+
+
+def test_BKG_15_booking_requires_authentication(client, event, db: Session):
+    response = book(client, {}, event["id"], tickets=2)
+
+    assert_rejected_and_nothing_changed(response, 401, "UNAUTHORIZED", db, event["id"])
+
+
+def test_BKG_19_no_artificial_ticket_cap_beyond_available_seats(
+    client, user_headers, create_event, db: Session
+):
+    event = create_event(starts_in=timedelta(days=10), seats_available=5000)
+
+    response = book(client, user_headers, event["id"], tickets=5000)
+
+    assert response.status_code == 201
+    assert response.json()["total_price"] == "99950.00"
+    assert stored_seats(db, event["id"]) == 0
+
+
+def test_BKG_20_repeat_booking_by_same_user_succeeds(client, user_headers, event, db: Session):
+    first = book(client, user_headers, event["id"], tickets=2)
+    second = book(client, user_headers, event["id"], tickets=2)
+
+    assert (first.status_code, second.status_code) == (201, 201)
+    assert first.json()["id"] != second.json()["id"]
+    assert len(stored_bookings(db)) == 2
+    assert stored_seats(db, event["id"]) == 96
+
+
+def test_BKG_21_admin_can_book_tickets(client, admin_headers, event, db: Session):
+    response = book(client, admin_headers, event["id"], tickets=2)
+
+    assert response.status_code == 201
+    [booking] = stored_bookings(db)
+    assert booking.email == "admin@example.com"
+    assert stored_seats(db, event["id"]) == 98
+
+
+@pytest.mark.parametrize(
+    ("statement", "constraint"),
+    [
+        pytest.param(
+            "UPDATE events SET seats_available = -1",
+            "ck_events_seats_available_non_negative",
+            id="negative_seats",
+        ),
+        pytest.param(
+            "UPDATE bookings SET tickets = 0, total_price = 0",  # total stays consistent
+            "ck_bookings_tickets_positive",
+            id="zero_tickets",
+        ),
+    ],
+)
+def test_BKG_18_database_constraints_reject_negative_seats_and_tickets(
+    client, user_headers, event, db: Session, statement, constraint
+):
+    assert book(client, user_headers, event["id"], tickets=2).status_code == 201
+
+    with pytest.raises(IntegrityError) as failure, db.begin_nested():
+        db.execute(text(statement))
+
+    assert violated_constraint(failure.value) == constraint
+    assert stored_seats(db, event["id"]) == 98
+    assert [booking.tickets for booking in stored_bookings(db)] == [2]

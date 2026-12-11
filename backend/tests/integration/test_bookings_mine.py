@@ -109,3 +109,13 @@ def test_BKG_34_my_bookings_newest_first(client, user_headers, rock, jazz, clock
     newest = book(client, user_headers, rock["id"])
 
     assert ids(my_bookings(client, user_headers)) == [newest["id"], middle["id"], oldest["id"]]
+
+
+def test_BKG_36_my_bookings_requires_authentication(client, user_headers, rock):
+    book(client, user_headers, rock["id"])
+
+    response = my_bookings(client, {})
+
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "UNAUTHORIZED"
+    assert len(ids(my_bookings(client, user_headers))) == 1
