@@ -99,3 +99,20 @@ def test_EVT_34_search_by_price_range_includes_boundaries(client, user_headers, 
     response = search(client, user_headers, min_price="10.00", max_price="50.00")
 
     assert found_codes(response) == ["MIN", "MID", "MAX"]
+
+
+@pytest.mark.parametrize(
+    "filters",
+    [
+        pytest.param({"min_price": "50.01", "max_price": "50.00"}, id="min_above_max"),
+        pytest.param({"date_from": "2026-06-13", "date_to": "2026-06-12"}, id="from_after_to"),
+    ],
+)
+def test_EVT_39_inverted_range_is_rejected(client, user_headers, create_event, filters):
+    create_event("GIG", starts_at="2026-06-12T20:00:00Z", ticket_price="50.00")
+
+    response = search(client, user_headers, **filters)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert found_codes(client.get("/api/events", headers=user_headers)) == ["GIG"]
