@@ -37,3 +37,7 @@ def create_event(session: Session, clock: Clock, new_event: NewEvent) -> Event:
     )
     session.commit()
     return event
+
+
+def list_upcoming_events(session: Session, clock: Clock) -> list[Event]:
+    return EventRepository(session).list_upcoming(now=clock.now())

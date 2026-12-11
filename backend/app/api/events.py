@@ -6,11 +6,11 @@ from fastapi import APIRouter, Depends, status
 from pydantic import AwareDatetime, BaseModel, Field, StrictInt, StringConstraints
 from sqlalchemy.orm import Session
 
-from app.api.security import require_admin
+from app.api.security import get_current_user, require_admin
 from app.clock import Clock
 from app.dependencies import get_clock, get_session
 from app.repositories.models import Event, User
-from app.services.events import NewEvent, create_event
+from app.services.events import NewEvent, create_event, list_upcoming_events
 
 router = APIRouter(prefix="/events")
 
@@ -58,3 +58,12 @@ def create(
 ) -> EventResponse:
     event = create_event(session, clock, NewEvent(**request.model_dump()))
     return EventResponse.of(event)
+
+
+@router.get("", response_model=list[EventResponse])
+def list_upcoming(
+    _user: Annotated[User, Depends(get_current_user)],  # D-09: a valid token is required
+    session: Annotated[Session, Depends(get_session)],
+    clock: Annotated[Clock, Depends(get_clock)],
+) -> list[EventResponse]:
+    return [EventResponse.of(event) for event in list_upcoming_events(session, clock)]

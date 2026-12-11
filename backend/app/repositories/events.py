@@ -1,3 +1,6 @@
+from datetime import datetime
+
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -19,6 +22,15 @@ class EventRepository:
                 raise EventCodeTakenError from error
             raise
         return event
+
+    def list_upcoming(self, now: datetime) -> list[Event]:
+        """Events that have not started (D-10: an event starting exactly now has started)."""
+        query = (
+            select(Event)
+            .where(Event.starts_at > now)
+            .order_by(Event.starts_at, Event.id)
+        )
+        return list(self._session.scalars(query))
 
 
 def _violated_constraint(error: IntegrityError) -> str | None:
