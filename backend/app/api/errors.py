@@ -9,6 +9,7 @@ from app.domain.errors import (
     EventInPastError,
     EventNotFoundError,
     ForbiddenError,
+    InsufficientSeatsError,
     InvalidCredentialsError,
     InvertedRangeError,
     NotAuthenticatedError,
@@ -61,6 +62,12 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(EventNotFoundError)
     def event_not_found(_: Request, __: EventNotFoundError) -> JSONResponse:
         return error_response(status.HTTP_404_NOT_FOUND, "NOT_FOUND", "Event not found.")
+
+    @app.exception_handler(InsufficientSeatsError)
+    def insufficient_seats(_: Request, __: InsufficientSeatsError) -> JSONResponse:
+        return error_response(
+            status.HTTP_409_CONFLICT, "INSUFFICIENT_SEATS", "Not enough seats are available."
+        )
 
     @app.exception_handler(InvalidCredentialsError)
     def invalid_credentials(_: Request, __: InvalidCredentialsError) -> JSONResponse:
