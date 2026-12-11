@@ -34,10 +34,11 @@ class EventRepository:
         price bounds are inclusive.
         """
         query = select(Event).where(Event.starts_at > now)
+        # autoescape: % and _ (and the escape character) in user text match literally (EVT-41).
         if filters.name is not None:
-            query = query.where(Event.name.ilike(f"%{filters.name}%"))
+            query = query.where(Event.name.icontains(filters.name, autoescape=True))
         if filters.venue is not None:
-            query = query.where(Event.venue.ilike(f"%{filters.venue}%"))
+            query = query.where(Event.venue.icontains(filters.venue, autoescape=True))
         if filters.category_key is not None:
             query = query.where(Event.category == filters.category_key)
         if filters.starts_from is not None:
