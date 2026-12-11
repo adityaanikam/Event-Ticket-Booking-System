@@ -35,6 +35,7 @@ Conventions:
 | AUTH-15 | A token whose user no longer exists returns `401 UNAUTHORIZED`. | `int: test_AUTH_15_token_for_unknown_user_is_rejected` |
 | AUTH-16 | A non-admin calling any admin-only endpoint gets `403 FORBIDDEN` and nothing changes (create, update, delete, add-seats). | `int: test_AUTH_16_non_admin_cannot_<action>_and_state_is_unchanged` |
 | AUTH-17 | The token identifies the user and whether they are an admin so the frontend can display admin UI (D-04). | `int: test_AUTH_17_token_identifies_user_and_role` |
+| AUTH-18 | The `seed_admin` command creates an admin user (D-03); running it again for an existing email creates no duplicate, makes that user an admin and keeps their password. | `int: test_AUTH_18_seed_admin_creates_admin_user`, `int: test_AUTH_18_running_seed_admin_twice_creates_no_duplicate`, `int: test_AUTH_18_seed_admin_promotes_existing_user_and_keeps_password` |
 
 ## 2. Events: create (EVT-01 to EVT-14)
 

@@ -12,9 +12,9 @@ class UserRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def add(self, email: str, password_hash: str) -> User:
+    def add(self, email: str, password_hash: str, is_admin: bool = False) -> User:
         """Insert a user. The unique index on lower(email) decides duplicates, even under races."""
-        user = User(email=email, password_hash=password_hash, is_admin=False)
+        user = User(email=email, password_hash=password_hash, is_admin=is_admin)
         try:
             with self._session.begin_nested():
                 self._session.add(user)
