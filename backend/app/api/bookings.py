@@ -9,8 +9,8 @@ from sqlalchemy.orm import Session
 from app.api.security import get_current_user
 from app.clock import Clock
 from app.dependencies import get_clock, get_session
-from app.repositories.models import Booking, User
-from app.services.bookings import book_tickets
+from app.repositories.models import Booking, Event, User
+from app.services.bookings import book_tickets, list_my_bookings
 
 router = APIRouter()
 
@@ -39,6 +39,30 @@ class BookingResponse(BaseModel):
         )
 
 
+class BookedEventSummary(BaseModel):
+    """D-40: the event is nested in each booking item (BKG-32)."""
+
+    id: uuid.UUID
+    event_code: str
+    name: str
+    venue: str
+    starts_at: AwareDatetime
+
+    @classmethod
+    def of(cls, event: Event) -> "BookedEventSummary":
+        return cls(
+            id=event.id,
+            event_code=event.event_code,
+            name=event.name,
+            venue=event.venue,
+            starts_at=event.starts_at,
+        )
+
+
+class MyBookingResponse(BookingResponse):
+    event: BookedEventSummary
+
+
 @router.post(
     "/events/{event_id}/book",
     status_code=status.HTTP_201_CREATED,
@@ -53,3 +77,16 @@ def book(
 ) -> BookingResponse:
     booking = book_tickets(session, clock, user.id, event_id, request.tickets)
     return BookingResponse.of(booking)
+
+
+@router.get("/bookings/me", response_model=list[MyBookingResponse])
+def my_bookings(
+    user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[Session, Depends(get_session)],
+) -> list[MyBookingResponse]:
+    return [
+        MyBookingResponse(
+            **BookingResponse.of(booking).model_dump(), event=BookedEventSummary.of(event)
+        )
+        for booking, event in list_my_bookings(session, user.id)
+    ]

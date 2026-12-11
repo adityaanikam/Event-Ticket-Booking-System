@@ -10,7 +10,7 @@ from app.domain.errors import EventNotFoundError, InsufficientSeatsError
 from app.domain.events import ensure_not_started
 from app.repositories.bookings import BookingRepository
 from app.repositories.events import EventRepository
-from app.repositories.models import BOOKING_CONFIRMED, Booking
+from app.repositories.models import BOOKING_CONFIRMED, Booking, Event
 
 
 def book_tickets(
@@ -48,3 +48,7 @@ def _raise_why_seats_were_not_taken(
     ensure_not_started(event.starts_at, now)
     ensure_enough_seats(tickets, event.seats_available)
     raise InsufficientSeatsError  # seats changed between the UPDATE and this read
+
+
+def list_my_bookings(session: Session, user_id: uuid.UUID) -> list[tuple[Booking, Event]]:
+    return BookingRepository(session).list_for_user(user_id)
