@@ -2,6 +2,8 @@ import uuid
 from datetime import datetime, timedelta
 
 import pytest
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app.clock import FixedClock
 
@@ -148,3 +150,37 @@ def test_EVT_59_cannot_move_event_into_the_past(
     assert response.status_code == 422
     assert error_code(response) == "EVENT_IN_PAST"
     assert listed(client, admin_headers)[event["id"]] == event
+
+
+def stored_row(db: Session, event_id: str):
+    """Read straight from the table: a started event no longer appears in GET /api/events."""
+    return db.execute(
+        text(
+            "SELECT event_code, name, venue, category, starts_at, ticket_price, seats_available"
+            " FROM events WHERE id = :id"
+        ),
+        {"id": event_id},
+    ).one()
+
+
+@pytest.mark.parametrize(
+    "elapsed",
+    [
+        pytest.param(timedelta(minutes=30), id="starts_exactly_now"),
+        pytest.param(timedelta(minutes=31), id="started_a_minute_ago"),
+    ],
+)
+def test_EVT_58_update_of_started_event_is_rejected(
+    client, admin_headers, create_event, original, clock, db, elapsed
+):
+    # Starts 30 minutes from now, so the clock can pass it within the 60-minute token lifetime.
+    starts_at = (clock.now() + timedelta(minutes=30)).isoformat()
+    event = create_event({**original, "starts_at": starts_at})
+    before = stored_row(db, event["id"])
+    clock.advance(elapsed)
+
+    response = update(client, admin_headers, event["id"], replacement(clock))
+
+    assert response.status_code == 409
+    assert error_code(response) == "EVENT_ALREADY_STARTED"
+    assert stored_row(db, event["id"]) == before
