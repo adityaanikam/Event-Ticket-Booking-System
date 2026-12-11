@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse
 
 from app.domain.errors import (
     EmailTakenError,
+    EventCodeTakenError,
     ForbiddenError,
     InvalidCredentialsError,
     NotAuthenticatedError,
@@ -26,6 +27,12 @@ def install_error_handlers(app: FastAPI) -> None:
     def email_taken(_: Request, __: EmailTakenError) -> JSONResponse:
         return error_response(
             status.HTTP_409_CONFLICT, "EMAIL_TAKEN", "An account with this email already exists."
+        )
+
+    @app.exception_handler(EventCodeTakenError)
+    def event_code_taken(_: Request, __: EventCodeTakenError) -> JSONResponse:
+        return error_response(
+            status.HTTP_409_CONFLICT, "EVENT_CODE_TAKEN", "An event with this code already exists."
         )
 
     @app.exception_handler(InvalidCredentialsError)

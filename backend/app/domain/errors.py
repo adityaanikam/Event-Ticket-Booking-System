@@ -12,3 +12,7 @@ class NotAuthenticatedError(Exception):
 
 class ForbiddenError(Exception):
     """The user is authenticated but not allowed to do this."""
+
+
+class EventCodeTakenError(Exception):
+    """Another event already uses this code (compared trimmed and case-insensitively)."""
