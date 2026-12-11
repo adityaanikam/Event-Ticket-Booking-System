@@ -73,3 +73,32 @@ def test_EVT_07_category_is_stored_trimmed_and_lower_cased(client, admin_headers
 
     assert (response.status_code, response.json().get("category")) == (201, "concert")
     assert [event.category for event in stored_events(db)] == ["concert"]
+
+
+def error_of(response) -> tuple[int, str | None]:
+    return response.status_code, response.json().get("error", {}).get("code")
+
+
+def test_EVT_03_duplicate_code_on_create_is_rejected_and_no_event_is_created(
+    client, admin_headers, db: Session
+):
+    assert create_event(client, admin_headers).status_code == 201
+
+    response = create_event(client, admin_headers, name="Another Night")
+
+    assert error_of(response) == (409, "EVENT_CODE_TAKEN")
+    assert [(event.event_code, event.name) for event in stored_events(db)] == [
+        ("ROCK-2026", "Rock Night")
+    ]
+
+
+@pytest.mark.parametrize("duplicate_code", ["rock-2026", "  ROCK-2026  ", " Rock-2026"])
+def test_EVT_04_code_differing_only_in_case_is_a_duplicate(
+    client, admin_headers, db: Session, duplicate_code
+):
+    assert create_event(client, admin_headers, event_code="ROCK-2026").status_code == 201
+
+    response = create_event(client, admin_headers, event_code=duplicate_code)
+
+    assert error_of(response) == (409, "EVENT_CODE_TAKEN")
+    assert len(stored_events(db)) == 1
