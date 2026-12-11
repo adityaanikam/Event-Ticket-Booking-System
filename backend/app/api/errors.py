@@ -2,7 +2,12 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.domain.errors import EmailTakenError, InvalidCredentialsError, NotAuthenticatedError
+from app.domain.errors import (
+    EmailTakenError,
+    ForbiddenError,
+    InvalidCredentialsError,
+    NotAuthenticatedError,
+)
 
 
 def error_response(status_code: int, code: str, message: str) -> JSONResponse:
@@ -34,6 +39,12 @@ def install_error_handlers(app: FastAPI) -> None:
     def not_authenticated(_: Request, __: NotAuthenticatedError) -> JSONResponse:
         return error_response(
             status.HTTP_401_UNAUTHORIZED, "UNAUTHORIZED", "A valid access token is required."
+        )
+
+    @app.exception_handler(ForbiddenError)
+    def forbidden(_: Request, __: ForbiddenError) -> JSONResponse:
+        return error_response(
+            status.HTTP_403_FORBIDDEN, "FORBIDDEN", "You are not allowed to do this."
         )
 
 

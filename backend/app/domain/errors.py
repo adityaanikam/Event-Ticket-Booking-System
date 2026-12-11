@@ -8,3 +8,7 @@ class InvalidCredentialsError(Exception):
 
 class NotAuthenticatedError(Exception):
     """No usable access token: missing, malformed, wrongly signed or expired."""
+
+
+class ForbiddenError(Exception):
+    """The user is authenticated but not allowed to do this."""

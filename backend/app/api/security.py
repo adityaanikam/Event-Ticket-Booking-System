@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.clock import Clock
 from app.config import Settings
 from app.dependencies import get_app_settings, get_clock, get_session
-from app.domain.errors import NotAuthenticatedError
+from app.domain.errors import ForbiddenError, NotAuthenticatedError
 from app.repositories.models import User
 from app.services.authentication import authenticate
 
@@ -26,6 +26,8 @@ def get_current_user(
     return authenticate(session, clock, settings, credentials.credentials)
 
 
-def require_admin() -> None:
-    """STUB (RED for AUTH-16): lets everyone through. Replaced in the GREEN step."""
-    return None
+def require_admin(user: Annotated[User, Depends(get_current_user)]) -> User:
+    """Admin rights come from the stored user, so revoking them applies on the next request."""
+    if not user.is_admin:
+        raise ForbiddenError
+    return user
