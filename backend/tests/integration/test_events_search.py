@@ -148,3 +148,31 @@ def test_EVT_43_sql_in_text_filters_is_plain_text(client, user_headers, create_e
 
     assert found_codes(response) == ["SQL"]
     assert found_codes(client.get("/api/events", headers=user_headers)) == ["PLAIN", "SQL"]
+
+
+@pytest.mark.parametrize("field", ["name", "venue"])
+@pytest.mark.parametrize(
+    ("term", "expected"),
+    [
+        pytest.param("0%", ["PERCENT"], id="percent"),
+        pytest.param("k_F", ["UNDERSCORE"], id="underscore"),
+    ],
+)
+def test_EVT_41_like_wildcards_are_matched_literally(
+    client, user_headers, create_event, field, term, expected
+):
+    # As wildcards, "0%" would also match "1000 Rock" and "k_F" would also match "RockXFest".
+    for days, (code, text) in enumerate(
+        [
+            ("PERCENT", "100% Rock"),
+            ("DIGITS", "1000 Rock"),
+            ("UNDERSCORE", "Rock_Fest"),
+            ("LETTER", "RockXFest"),
+        ],
+        start=1,
+    ):
+        create_event(code, days=days, **{field: text})
+
+    response = search(client, user_headers, **{field: term})
+
+    assert found_codes(response) == expected
