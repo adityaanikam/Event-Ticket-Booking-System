@@ -5,6 +5,7 @@ from sqlalchemy import create_engine, pool
 
 from app.config import get_settings
 from app.db import Base
+from app.repositories import models  # noqa: F401  (registers tables on Base.metadata)
 
 config = context.config
 
