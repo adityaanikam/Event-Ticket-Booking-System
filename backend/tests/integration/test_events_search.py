@@ -16,6 +16,7 @@ def create_event(client, admin_headers, clock: FixedClock):
         venue: str = "City Arena",
         category: str = "concert",
         starts_at: str | None = None,
+        ticket_price: str = "10.00",
     ) -> None:
         response = client.post(
             "/api/events",
@@ -26,7 +27,7 @@ def create_event(client, admin_headers, clock: FixedClock):
                 "venue": venue,
                 "category": category,
                 "starts_at": starts_at or (clock.now() + timedelta(days=days)).isoformat(),
-                "ticket_price": "10.00",
+                "ticket_price": ticket_price,
                 "seats_available": 50,
             },
         )
@@ -86,3 +87,15 @@ def test_EVT_33_search_by_date_range_includes_boundaries(client, user_headers, c
     response = search(client, user_headers, date_from="2026-06-10", date_to="2026-06-12")
 
     assert found_codes(response) == ["FIRST", "OFFSET", "LAST"]
+
+
+def test_EVT_34_search_by_price_range_includes_boundaries(client, user_headers, create_event):
+    create_event("CHEAP", days=1, ticket_price="9.99")
+    create_event("MIN", days=2, ticket_price="10.00")
+    create_event("MID", days=3, ticket_price="25.00")
+    create_event("MAX", days=4, ticket_price="50.00")
+    create_event("PRICEY", days=5, ticket_price="50.01")
+
+    response = search(client, user_headers, min_price="10.00", max_price="50.00")
+
+    assert found_codes(response) == ["MIN", "MID", "MAX"]
