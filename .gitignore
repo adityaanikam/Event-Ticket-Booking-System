@@ -5,3 +5,7 @@ node_modules/
 .coverage
 htmlcov/
 dist/
+
+# Test reports
+coverage.xml
+test-results.xml
