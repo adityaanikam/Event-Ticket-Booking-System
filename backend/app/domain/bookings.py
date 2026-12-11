@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from app.domain.errors import InsufficientSeatsError, InvalidTicketCountError
 
 MIN_TICKETS = 1
@@ -16,3 +18,7 @@ def ensure_enough_seats(tickets: int, seats_available: int) -> None:
     """D-32: a booking may take every remaining seat, but never more."""
     if tickets > seats_available:
         raise InsufficientSeatsError
+
+
+def total_price(unit_price: Decimal, tickets: int) -> Decimal:
+    """STUB (RED): not implemented yet."""

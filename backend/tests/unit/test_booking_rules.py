@@ -1,8 +1,9 @@
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
 import pytest
 
-from app.domain.bookings import ensure_enough_seats, ensure_valid_ticket_count
+from app.domain.bookings import ensure_enough_seats, ensure_valid_ticket_count, total_price
 from app.domain.errors import (
     EventAlreadyStartedError,
     InsufficientSeatsError,
@@ -58,3 +59,19 @@ def test_BKG_11_started_event_is_not_bookable():
 
 def test_BKG_11_event_one_second_before_start_is_bookable():
     ensure_not_started(STARTS_AT, now=STARTS_AT - timedelta(seconds=1))
+
+
+@pytest.mark.parametrize(
+    ("unit_price", "tickets", "expected"),
+    [
+        pytest.param("19.99", 3, "59.97", id="requirement_example"),
+        pytest.param("0.10", 3, "0.30", id="float_would_give_0.30000000000000004"),
+        pytest.param("0.00", 5, "0.00", id="free_event"),
+        pytest.param("25.00", 1, "25.00", id="single_ticket"),
+    ],
+)
+def test_BKG_04_total_price_is_price_times_tickets_exactly(unit_price, tickets, expected):
+    total = total_price(Decimal(unit_price), tickets)
+
+    assert isinstance(total, Decimal)
+    assert str(total) == expected  # exact value and two decimal places (D-38)
