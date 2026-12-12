@@ -236,7 +236,7 @@ Conventions:
 | UI-15 | `canBook(event, now)` returns `false` when `seats_available <= 0` or `now >= starts_at`, and `true` otherwise (D-10). | `fe-unit: canBook › sold out / started / bookable` |
 | UI-16 | Book button is disabled and shows "Sold out" or "Started" when `canBook` is `false`. | `fe: EventCard › disables Book when sold out or started` |
 | UI-17 | Booking dialog restricts ticket quantity to whole numbers from `1` up to `seats_available` (D-29, D-32). | `fe: BookingDialog › quantity limited to 1..max` |
-| UI-18 | Booking dialog computes `total_price` (`price * tickets`) without floating-point rounding errors (D-38). | `fe-unit: totalPrice › 19.99 * 3 = 59.97` |
+| UI-18 | Retired: replaced by UI-92 and UI-93 (`totalCents`). Was: booking dialog computes `total_price` (`price * tickets`) without floating-point rounding errors (D-38). | — |
 | UI-19 | Successful booking shows confirmation and refreshes event seat availability (D-45). | `fe: BookingDialog › success shows confirmation and refreshes seats` |
 | UI-20 | Booking error displays a clear message and refreshes event data (D-45). | `fe: BookingDialog › shows server error and refreshes event` |
 | UI-21 | Confirm button is disabled while a booking request is in flight so double-clicking sends one request. | `fe: BookingDialog › double click sends one request` |
@@ -328,6 +328,19 @@ Conventions:
 | UI-87 | `messageForError` returns "Something went wrong. Please try again." when a code without its own message comes with no `message` or an empty one. | `fe-unit: messageForError › missing message falls back to generic text` |
 | UI-88 | `messageForError` returns "Can't reach the server. Check your connection and try again." for a network failure (no response at all). | `fe-unit: messageForError › network failure` |
 | UI-89 | `messageForError` returns "Something went wrong on our side. Please try again in a moment." for `INTERNAL_ERROR` and never the server's text (D-62). | `fe-unit: messageForError › internal error hides server text` |
+
+### Money
+
+`src/domain/money.ts` turns the API's 2-decimal price strings into integer cents, multiplies in cents and formats cents as INR (D-38, D-57, D-58).
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-90 | `toCents(price)` turns a 2-decimal price string into integer cents: `"1500.00"` → `150000`, `"0.10"` → `10`, `"0.01"` → `1`, `"0.00"` → `0`, `"99999999.99"` → `9999999999` (D-38, D-57). | `fe-unit: toCents › converts a 2-decimal string to cents` |
+| UI-91 | `toCents(price)` throws for any string that is not digits, a dot and exactly two decimals (`"10"`, `"10.5"`, `"1,500.00"`, `""`, `"abc"`, `"-1.00"`) (D-38). | `fe-unit: toCents › rejects a malformed price` |
+| UI-92 | `totalCents(unitCents, tickets)` returns `unitCents × tickets` as an integer (e.g. `1999 × 3 = 5997`) (D-57). | `fe-unit: totalCents › multiplies in integer cents` |
+| UI-93 | `totalCents(unitCents, tickets)` throws when `tickets` is not a whole number of at least `1`. | `fe-unit: totalCents › rejects a ticket count that is not a whole number ≥ 1` |
+| UI-94 | `formatINR(cents)` shows the INR symbol and always two decimals: `150000` → `"₹1,500.00"`, `5` → `"₹0.05"`, `0` → `"₹0.00"` (D-58). | `fe-unit: formatINR › symbol and two decimals` |
+| UI-95 | `formatINR(cents)` uses Indian digit grouping: `123456700` → `"₹12,34,567.00"`, `9999999999` → `"₹9,99,99,999.99"` (D-58). | `fe-unit: formatINR › Indian grouping` |
 
 ### Admin actions
 
