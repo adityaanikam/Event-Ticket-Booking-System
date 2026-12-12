@@ -283,6 +283,9 @@ Conventions:
 | UI-55 | `ticketState(event, now)` returns `sold_out` when the event has not started and `seats_available` is `0` (D-11). | `fe-unit: ticketState › sold out at 0 seats` |
 | UI-56 | `ticketState(event, now)` returns `low_stock` when the event has not started and `seats_available` is from `1` to `9` (D-60). | `fe-unit: ticketState › low stock below 10 seats` |
 | UI-57 | `ticketState(event, now)` returns `available` when the event has not started and `seats_available` is `10` or more (D-60). | `fe-unit: ticketState › available at 10 seats or more` |
+| UI-96 | `seatsLabel(seats)` returns `"0 seats left"` when `seats` is `0`. | `fe-unit: seatsLabel › zero seats` |
+| UI-97 | `seatsLabel(seats)` returns `"Only N left"` when `seats` is from `1` to `9` (e.g. `1` → `"Only 1 left"`, `9` → `"Only 9 left"`) (D-60). | `fe-unit: seatsLabel › only N left below 10 seats` |
+| UI-98 | `seatsLabel(seats)` returns `"N seats left"` when `seats` is `10` or more (e.g. `10` → `"10 seats left"`) (D-60). | `fe-unit: seatsLabel › N seats left at 10 seats or more` |
 
 ### Booking
 
