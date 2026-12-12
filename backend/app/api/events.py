@@ -74,7 +74,8 @@ class EventCreateRequest(EventUpdateRequest):
 
 
 class AddSeatsRequest(BaseModel):
-    seats: StrictInt = Field(ge=1)  # CLAUDE.md: integers from the client are strict
+    # D-27: 1 to 10,000 per request. CLAUDE.md: integers from the client are strict.
+    seats: StrictInt = Field(ge=1, le=10_000)
 
 
 class EventResponse(BaseModel):
