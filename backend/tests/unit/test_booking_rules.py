@@ -107,3 +107,14 @@ def test_CAN_03_cancellation_returns_the_booked_tickets():
 def test_CAN_07_cancelling_an_already_cancelled_booking_is_rejected():
     with pytest.raises(BookingAlreadyCancelledError):
         cancel_booking("cancelled", 3, STARTS_AT, now=ONE_SECOND_BEFORE_START)
+
+
+def test_CAN_09_cancelling_exactly_at_start_time_is_rejected():
+    with pytest.raises(EventAlreadyStartedError):
+        cancel_booking("confirmed", 3, STARTS_AT, now=STARTS_AT)
+
+
+def test_CAN_09_cancelling_one_second_before_start_is_allowed():
+    cancellation = cancel_booking("confirmed", 3, STARTS_AT, now=ONE_SECOND_BEFORE_START)
+
+    assert cancellation.status == "cancelled"
