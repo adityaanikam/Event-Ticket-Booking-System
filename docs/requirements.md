@@ -316,6 +316,19 @@ Conventions:
 | UI-68 | A `401` from any API call clears the token from `sessionStorage` and sends the user to login (D-55). | `fe: api client › any 401 logs the user out` |
 | UI-69 | Admin routes render only when the token's role is `admin`; anyone else is redirected away (D-04). | `fe: AdminRoute › only role admin gets in` |
 
+### Error messages
+
+`messageForError(failure)` turns an API failure into one sentence for the user. `401` handling is not part of it (UI-68).
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-84 | `messageForError` returns "Not enough seats are left. Reduce the number of tickets and try again." for `INSUFFICIENT_SEATS`, whatever the server's `message` (D-56). | `fe-unit: messageForError › insufficient seats has its own message` |
+| UI-85 | `messageForError` returns "This event has already started." for `EVENT_ALREADY_STARTED`, whatever the server's `message` (D-56). | `fe-unit: messageForError › event already started has its own message` |
+| UI-86 | `messageForError` returns the server's `message` unchanged for any other code when that message is non-empty (e.g. `EMAIL_TAKEN`). | `fe-unit: messageForError › other codes show the server message` |
+| UI-87 | `messageForError` returns "Something went wrong. Please try again." when a code without its own message comes with no `message` or an empty one. | `fe-unit: messageForError › missing message falls back to generic text` |
+| UI-88 | `messageForError` returns "Can't reach the server. Check your connection and try again." for a network failure (no response at all). | `fe-unit: messageForError › network failure` |
+| UI-89 | `messageForError` returns "Something went wrong on our side. Please try again in a moment." for `INTERNAL_ERROR` and never the server's text (D-62). | `fe-unit: messageForError › internal error hides server text` |
+
 ### Admin actions
 
 | ID | Requirement | Test |
