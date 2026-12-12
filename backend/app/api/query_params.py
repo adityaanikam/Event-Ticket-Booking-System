@@ -1,7 +1,11 @@
 from collections.abc import Callable
+from typing import Annotated
 
-from fastapi import Request
+from fastapi import Depends, Request
 from fastapi.exceptions import RequestValidationError
+
+from app.api.security import get_current_user
+from app.repositories.models import User
 
 
 def only_query_parameters(*allowed: str) -> Callable[[Request], None]:
@@ -11,7 +15,11 @@ def only_query_parameters(*allowed: str) -> Callable[[Request], None]:
     silently return unfiltered results instead of telling the client.
     """
 
-    def reject_unknown(request: Request) -> None:
+    # Depends on the caller first, so a missing or bad token answers 401 before this 422
+    # (AUTH-12). FastAPI caches get_current_user per request, so it still runs once.
+    def reject_unknown(
+        request: Request, _user: Annotated[User, Depends(get_current_user)]
+    ) -> None:
         unknown = sorted(set(request.query_params) - set(allowed))
         if unknown:
             raise RequestValidationError(
