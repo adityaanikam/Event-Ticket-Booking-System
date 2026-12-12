@@ -7,9 +7,9 @@ import { buildToken } from './test/token'
 
 const ONE_HOUR_SECONDS = 3600
 
-function signIn() {
+function signIn(role: 'user' | 'admin' = 'user') {
   const exp = Math.floor(Date.now() / 1000) + ONE_HOUR_SECONDS
-  const token = buildToken({ sub: '6f1c2d3e-0000-4000-8000-000000000001', role: 'user', exp })
+  const token = buildToken({ sub: '6f1c2d3e-0000-4000-8000-000000000001', role, exp })
   sessionStorage.setItem(SESSION_TOKEN_KEY, token)
 }
 
@@ -99,6 +99,33 @@ describe('App', () => {
       await waitFor(() => {
         expect(heading('Jazz Night')).not.toBeNull()
       })
+    } finally {
+      restoreFetch()
+    }
+  })
+
+  it('UI-242 /admin serves the admin events page to admins only', async () => {
+    stubFetch().mockImplementation(() => Promise.resolve(jsonResponse(200, [])))
+
+    try {
+      signIn('admin')
+      renderAppAt('/admin')
+
+      expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeNull()
+      expect(await screen.findByText('No upcoming events')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('aria-current', 'page')
+      cleanup()
+
+      signIn('user')
+      renderAppAt('/admin')
+
+      expect(screen.getByRole('link', { name: 'Events' })).toHaveAttribute('aria-current', 'page')
+      cleanup()
+
+      sessionStorage.clear()
+      renderAppAt('/admin')
+
+      expect(heading('Log in')).not.toBeNull()
     } finally {
       restoreFetch()
     }
