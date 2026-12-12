@@ -316,3 +316,12 @@ def test_EVT_13_seats_above_the_maximum_are_rejected(
     response = create_event(client_showing_500s, admin_headers, seats_available=seats)
 
     assert_rejected_and_nothing_stored(response, db)
+
+
+def test_EVT_02_each_event_gets_a_unique_id(client, admin_headers, db: Session):
+    first = create_event(client, admin_headers, event_code="ROCK-2026")
+    second = create_event(client, admin_headers, event_code="JAZZ-2026")
+
+    assert (first.status_code, second.status_code) == (201, 201)
+    assert first.json()["id"] != second.json()["id"]
+    assert len({event.id for event in stored_events(db)}) == 2

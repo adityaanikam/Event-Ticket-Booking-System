@@ -78,3 +78,12 @@ def test_EVT_26_list_requires_authentication(client):
 
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "UNAUTHORIZED"
+
+
+def test_EVT_25_no_upcoming_events_returns_empty_list(client, user_headers, events_at, clock):
+    events_at(SOON=timedelta(minutes=30))
+    clock.advance(timedelta(minutes=31))  # now only a started event exists (token lasts 60 min)
+
+    response = client.get("/api/events", headers=user_headers)
+
+    assert (response.status_code, response.json()) == (200, [])
