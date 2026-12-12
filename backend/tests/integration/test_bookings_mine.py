@@ -99,3 +99,18 @@ def test_BKG_36_my_bookings_requires_authentication(client, user_headers, rock):
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "UNAUTHORIZED"
     assert len(ids(my_bookings(client, user_headers))) == 1
+
+
+def test_BKG_33_booking_cancelled_through_the_api_is_listed_as_cancelled(
+    client, user_headers, rock
+):
+    booking = book(client, user_headers, rock["id"])
+    cancelled = client.post(f"/api/bookings/{booking['id']}/cancel", headers=user_headers)
+    assert cancelled.status_code == 200
+
+    response = my_bookings(client, user_headers)
+
+    assert response.status_code == 200
+    assert [(item["id"], item["status"]) for item in response.json()] == [
+        (booking["id"], "cancelled")
+    ]

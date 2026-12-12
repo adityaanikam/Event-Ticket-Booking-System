@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime, timedelta
+from decimal import Decimal
 
 import pytest
 from sqlalchemy import text
@@ -149,3 +150,27 @@ def test_CAN_09_cancel_at_start_time_is_rejected(
     assert_rejected_and_nothing_changed(
         response, 409, "EVENT_ALREADY_STARTED", db, booking_soon, event_soon
     )
+
+
+def test_CAN_04_cancel_keeps_tickets_and_total_price(client, user_headers, booking, db: Session):
+    response = cancel(client, user_headers, booking["id"])
+
+    assert response.status_code == 200
+    kept = ("tickets", "unit_price", "total_price")
+    assert {field: response.json()[field] for field in kept} == {
+        "tickets": 2,
+        "unit_price": "25.00",
+        "total_price": "50.00",
+    }
+    query = text("SELECT tickets, unit_price, total_price FROM bookings WHERE id = :id")
+    assert tuple(db.execute(query, {"id": booking["id"]}).one()) == (
+        2,
+        Decimal("25.00"),
+        Decimal("50.00"),
+    )
+
+
+def test_CAN_13_cancel_requires_authentication(client, event, booking, db: Session):
+    response = cancel(client, {}, booking["id"])
+
+    assert_rejected_and_nothing_changed(response, 401, "UNAUTHORIZED", db, booking, event)
