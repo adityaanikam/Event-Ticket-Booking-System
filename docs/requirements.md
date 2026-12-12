@@ -608,6 +608,8 @@ Landmarks (UI-179), field labels (UI-52) and dialog focus (UI-75 to UI-77) are c
 | UI-264 | A signed-in user who opens `/login` is sent to `/` and does not see the login form. | `fe: App › signed-in user on /login is sent to /` |
 | UI-265 | After an event is deleted, its row and the button that opened the dialog are gone, so focus moves to the "Manage events" heading instead of being lost. | `fe: AdminEventsPage › focus moves to the heading after a delete` |
 | UI-266 | After "Yes, cancel", focus moves to that booking's heading instead of being lost with the disabled or removed "Cancel" button. | `fe: BookingRow › focus moves to the booking heading after confirming a cancel` |
+| UI-267 | The redirect of UI-264 replaces the history entry, so Back does not return to `/login` and bounce forward again. | `fe: App › the /login redirect replaces the history entry` |
+| UI-268 | The focus move of UI-265 happens only when focus was lost: if the user has moved to another control before the delete is answered, focus stays there. | `fe: AdminEventsPage › a late delete does not steal focus` |
 
 ## 14. Process and deliverables (checked by review, not by code)
 
