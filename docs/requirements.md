@@ -417,6 +417,40 @@ Conventions:
 | UI-192 | A dashed perforation with two notches separates the stub from the rest of the card. It is decoration and is hidden from screen readers. | Manual check at 375px, 768px and 1280px |
 | UI-193 | For an event that has not started and has `10` or more seats, the stub says `"N seats left"` (D-60). | `fe: EventCard › shows the seat count at 10 seats or more` |
 
+### Hero and filters
+
+`Hero` is the banner above the events list. `EventFilters` is the search and filter form (UI-12, UI-14). It makes no request itself: it reports the chosen filters through `onSearch`, and the dashboard will call the search API with them in a later slice. The inverted-range check (UI-13) and placing both on `/` are not part of this slice.
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-194 | `Hero` shows a level-1 heading "Find your next event" and the line "Search upcoming events and book your tickets." | `fe: Hero › shows the heading and tagline` |
+| UI-195 | `EventFilters` has a search box labelled "Search events" for the event name. Typing calls nothing; submitting with Enter or the "Search" button calls `onSearch` once with `name` trimmed (D-46). | `fe: EventFilters › searches by name only on submit` |
+| UI-196 | A filter left empty or holding only spaces is not included in what `onSearch` receives. | `fe: EventFilters › leaves empty filters out` |
+| UI-197 | The date fields are grouped under a label that says they are UTC days (D-16, D-59). | `fe: EventFilters › says the date filters are UTC days` |
+| UI-198 | Submitting `EventFilters` does not reload the page: the form's default submission is prevented. | `fe: EventFilters › does not reload the page on submit` |
+| UI-199 | Every filter `onSearch` receives is trimmed, not only `name` (UI-195). | `fe: EventFilters › trims every filter` |
+| UI-200 | "From" and "To" are date inputs, so they report `YYYY-MM-DD` (D-16); "Minimum price" and "Maximum price" are number inputs. | `fe: EventFilters › uses date and number inputs` |
+
+### Dashboard search wiring
+
+`DashboardPage` shows `Hero`, `EventFilters` and one `EventCard` per result (UI-10, UI-11). It calls the search API through `request()` with the stored token. A search runs when the form is submitted, not while typing (D-46, UI-195). Dates are sent as entered, as UTC days (D-59).
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-201 | When `DashboardPage` opens it sends one `GET /api/events/search` with no query string and the bearer token, which returns the upcoming events (EVT-37). | `fe: DashboardPage › loads upcoming events on open` |
+| UI-202 | A filter submit sends `GET /api/events/search` with the filters from `EventFilters` as URL-encoded query parameters of the same names, and the results replace the cards. "Retry" (UI-11) repeats the last search with the same filters. | `fe: DashboardPage › searches with the submitted filters` |
+| UI-203 | A response to an earlier search that arrives after a later search was started is ignored. | `fe: DashboardPage › ignores a late response from an older search` |
+| UI-204 | A signed-in user who opens `/` sees the `Header` and the `DashboardPage`. | `fe: App › signed-in user sees the events on /` |
+| UI-205 | Submitting the same filters again sends a new search. | `fe: DashboardPage › searches again for unchanged filters` |
+| UI-206 | While a later search is pending, the loading state replaces the earlier results (UI-11). | `fe: DashboardPage › shows loading during a new search` |
+| UI-207 | A failed search shows `messageForError` of the failure, so a `500` never shows the server's text (UI-89). | `fe: DashboardPage › shows the fixed message for a server error` |
+| UI-208 | Each card's state is judged at the time its results arrived, so an event that had started by then says "Started" (UI-191). | `fe: DashboardPage › marks a started event` |
+| UI-209 | `DashboardPage` shows the `Hero` (UI-194). | `fe: DashboardPage › shows the hero` |
+| UI-210 | While `EventFilters` is told a search is pending, the "Search" button is disabled and no submit of the form (a click, Enter, or a submit event fired directly on the form) calls `onSearch`. "Clear" stays enabled, so a slow search can be abandoned (UI-203). | `fe: EventFilters › blocks submit while pending` |
+| UI-211 | `DashboardPage` marks `EventFilters` pending from the start of any search, the first load and "Retry" included, until the latest search succeeds or fails. | `fe: DashboardPage › disables Search while a search is pending` |
+| UI-212 | When a search returns no events, "No upcoming events" appears in the same `role="status"` element that showed the loading message, so a screen reader announces it (UI-11). | `fe: DashboardPage › announces the empty result` |
+| UI-213 | "No upcoming events" is shown only when the latest search succeeded with no events, never beside results or an error (UI-11). | `fe: DashboardPage › shows the empty message only for an empty result` |
+
 ### Error messages
 
 `messageForError(failure)` turns an API failure into one sentence for the user. `401` handling is not part of it (UI-68).
