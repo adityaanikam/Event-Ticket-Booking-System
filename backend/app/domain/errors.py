@@ -48,3 +48,7 @@ class BookingAlreadyCancelledError(Exception):
 
 class BookingNotFoundError(Exception):
     """No booking has the requested id (CAN-10)."""
+
+
+class EventHasBookingsError(Exception):
+    """An event with any booking, confirmed or cancelled, cannot be deleted (D-26)."""

@@ -7,10 +7,10 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.domain.errors import EventCodeTakenError
+from app.domain.errors import EventCodeTakenError, EventHasBookingsError
 from app.domain.events import EventFilters
 from app.repositories.constraints import violated_constraint
-from app.repositories.models import UNIQUE_EVENT_CODE, Event
+from app.repositories.models import EVENT_HAS_BOOKINGS_FK, UNIQUE_EVENT_CODE, Event
 
 NO_FILTERS = EventFilters()  # frozen, so one shared instance is safe as a default
 
@@ -77,9 +77,18 @@ class EventRepository:
         self._session.execute(statement)
 
     def delete(self, event_id: uuid.UUID) -> bool:
-        """True if an event was deleted, False if no event has this id."""
+        """True if an event was deleted, False if no event has this id.
+
+        The bookings foreign key (ON DELETE RESTRICT) decides whether bookings block it (D-26).
+        """
         statement = delete(Event).where(Event.id == event_id).returning(Event.id)
-        return self._session.scalars(statement).one_or_none() is not None
+        try:
+            with self._session.begin_nested():
+                return self._session.scalars(statement).one_or_none() is not None
+        except IntegrityError as error:
+            if violated_constraint(error) == EVENT_HAS_BOOKINGS_FK:
+                raise EventHasBookingsError from error
+            raise
 
     def list_upcoming(self, now: datetime, filters: EventFilters = NO_FILTERS) -> list[Event]:
         """Events that have not started (D-10: an event starting exactly now has started).

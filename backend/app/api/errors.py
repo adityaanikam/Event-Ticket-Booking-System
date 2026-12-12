@@ -10,6 +10,7 @@ from app.domain.errors import (
     EmailTakenError,
     EventAlreadyStartedError,
     EventCodeTakenError,
+    EventHasBookingsError,
     EventInPastError,
     EventNotFoundError,
     ForbiddenError,
@@ -26,6 +27,11 @@ SIMPLE_ERRORS: dict[type[Exception], tuple[int, str, str]] = {
     ),
     EventCodeTakenError: (
         status.HTTP_409_CONFLICT, "EVENT_CODE_TAKEN", "An event with this code already exists."
+    ),
+    EventHasBookingsError: (
+        status.HTTP_409_CONFLICT,
+        "EVENT_HAS_BOOKINGS",
+        "The event has bookings and cannot be deleted.",
     ),
     EventAlreadyStartedError: (
         status.HTTP_409_CONFLICT, "EVENT_ALREADY_STARTED", "The event has already started."
