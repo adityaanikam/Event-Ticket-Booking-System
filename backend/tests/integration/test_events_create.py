@@ -285,3 +285,34 @@ def test_EVT_12_price_above_the_maximum_is_rejected(
     response = create_event(client_showing_500s, admin_headers, ticket_price="100000000.00")
 
     assert_rejected_and_nothing_stored(response, db)
+
+
+MAX_SEATS = 100_000  # D-51
+
+
+@pytest.mark.parametrize(
+    "seats",
+    [pytest.param(0, id="zero"), pytest.param(MAX_SEATS, id="maximum")],  # 0 allowed: D-20
+)
+def test_EVT_13_seats_from_zero_to_the_maximum_are_accepted(
+    client_showing_500s, admin_headers, db: Session, seats
+):
+    response = create_event(client_showing_500s, admin_headers, seats_available=seats)
+
+    assert response.status_code == 201
+    assert [event.seats_available for event in stored_events(db)] == [seats]
+
+
+@pytest.mark.parametrize(
+    "seats",
+    [
+        pytest.param(MAX_SEATS + 1, id="one_above_maximum"),
+        pytest.param(3_000_000_000, id="above_database_integer"),
+    ],
+)
+def test_EVT_13_seats_above_the_maximum_are_rejected(
+    client_showing_500s, admin_headers, db: Session, seats
+):
+    response = create_event(client_showing_500s, admin_headers, seats_available=seats)
+
+    assert_rejected_and_nothing_stored(response, db)
