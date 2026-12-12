@@ -1,11 +1,21 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
+import { ApiRequestError, request } from '../api/client'
 import { API_URL } from '../api/config'
 import { SESSION_TOKEN_KEY } from '../auth/session'
 import { SessionProvider } from '../auth/SessionProvider'
 import { ENTER_EMAIL, ENTER_PASSWORD } from '../domain/credentials'
-import { jsonResponse, onlyFetchCall, restoreFetch, stubFetch, type FetchMock } from '../test/fetchMock'
+import { messageForError, type ApiFailure } from '../domain/errors'
+import { SESSION_EXPIRED_NOTICE } from '../domain/notices'
+import {
+  errorResponse,
+  jsonResponse,
+  onlyFetchCall,
+  restoreFetch,
+  stubFetch,
+  type FetchMock,
+} from '../test/fetchMock'
 import { buildToken } from '../test/token'
 import { LoginPage } from './LoginPage'
 
@@ -22,6 +32,21 @@ function accessToken(): string {
 
 function tokenResponse(token: string): Response {
   return jsonResponse(200, { access_token: token, token_type: 'bearer' })
+}
+
+const INVALID_CREDENTIALS_MESSAGE = 'Invalid email or password.'
+const INVALID_CREDENTIALS: ApiFailure = { kind: 'api', code: 'INVALID_CREDENTIALS', message: INVALID_CREDENTIALS_MESSAGE }
+
+function invalidCredentialsResponse(): Response {
+  return errorResponse(401, 'INVALID_CREDENTIALS', INVALID_CREDENTIALS_MESSAGE)
+}
+
+function waitForAlert(text: string): Promise<HTMLElement> {
+  return waitFor(() => {
+    const alert = present(screen.queryByRole('alert'))
+    expect(alert).toHaveTextContent(text)
+    return alert
+  })
 }
 
 let fetchMock: FetchMock
@@ -164,5 +189,112 @@ describe('LoginPage', () => {
       expect(screen.queryByText(DASHBOARD_MARKER)).not.toBeNull()
     })
     expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).toBe(token)
+  })
+
+  it('UI-157 a failed login shows its message in an alert placed before the form', async () => {
+    fetchMock.mockResolvedValue(invalidCredentialsResponse())
+    renderLoginPage()
+
+    await submitLogin({ email: EMAIL, password: PASSWORD })
+
+    const alert = await waitForAlert(messageForError(INVALID_CREDENTIALS))
+    const form = present(present(screen.queryByLabelText('Email')).closest('form'))
+    expect(alert.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('UI-06 a 401 INVALID_CREDENTIALS shows the message and leaves the user signed out on the login page', async () => {
+    fetchMock.mockResolvedValue(invalidCredentialsResponse())
+    renderLoginPage()
+
+    await submitLogin({ email: EMAIL, password: PASSWORD })
+
+    await waitForAlert(messageForError(INVALID_CREDENTIALS))
+    expect(screen.queryByLabelText('Email')).not.toBeNull()
+    expect(screen.queryByText(DASHBOARD_MARKER)).toBeNull()
+    expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).toBeNull()
+  })
+
+  const VALIDATION_MESSAGE = 'body.email: value is not a valid email address'
+  const SERVER_INTERNAL_MESSAGE = 'Something went wrong. Please try again later.'
+
+  it.each([
+    {
+      id: 'UI-158',
+      what: 'a 422 VALIDATION_ERROR shows the server message',
+      respond: () => {
+        fetchMock.mockResolvedValue(errorResponse(422, 'VALIDATION_ERROR', VALIDATION_MESSAGE))
+      },
+      failure: { kind: 'api', code: 'VALIDATION_ERROR', message: VALIDATION_MESSAGE } as ApiFailure,
+      hiddenServerText: undefined,
+    },
+    {
+      id: 'UI-159',
+      what: 'a 500 INTERNAL_ERROR shows the fixed message, not the server text',
+      respond: () => {
+        fetchMock.mockResolvedValue(errorResponse(500, 'INTERNAL_ERROR', SERVER_INTERNAL_MESSAGE))
+      },
+      failure: { kind: 'api', code: 'INTERNAL_ERROR', message: SERVER_INTERNAL_MESSAGE } as ApiFailure,
+      hiddenServerText: SERVER_INTERNAL_MESSAGE,
+    },
+    {
+      id: 'UI-160',
+      what: 'a network failure shows the network message',
+      respond: () => {
+        fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+      },
+      failure: { kind: 'network' } as ApiFailure,
+      hiddenServerText: undefined,
+    },
+  ])('$id $what', async ({ respond, failure, hiddenServerText }) => {
+    respond()
+    renderLoginPage()
+
+    await submitLogin({ email: EMAIL, password: PASSWORD })
+
+    await waitForAlert(messageForError(failure))
+    if (hiddenServerText !== undefined) {
+      expect(screen.queryByText(hiddenServerText)).toBeNull()
+    }
+  })
+
+  it('UI-161 UI-162 after a failure the button is enabled again, resubmitting clears the message, and a successful retry signs in', async () => {
+    let respond: (response: Response) => void = () => undefined
+    fetchMock.mockResolvedValueOnce(invalidCredentialsResponse()).mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        respond = resolve
+      }),
+    )
+    renderLoginPage()
+    await submitLogin({ email: EMAIL, password: PASSWORD })
+    await waitForAlert(messageForError(INVALID_CREDENTIALS))
+    const button = present(screen.queryByRole('button', { name: 'Log in' }))
+    expect(button).toBeEnabled()
+
+    await userEvent.setup().click(button)
+
+    expect(screen.queryByRole('alert')).toBeNull()
+    const token = accessToken()
+    await act(async () => {
+      respond(tokenResponse(token))
+      await Promise.resolve()
+    })
+    await waitFor(() => {
+      expect(screen.queryByText(DASHBOARD_MARKER)).not.toBeNull()
+    })
+    expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).toBe(token)
+  })
+
+  it('UI-163 the session-expired notice appears only after a 401 UNAUTHORIZED ends the session', async () => {
+    const token = accessToken()
+    sessionStorage.setItem(SESSION_TOKEN_KEY, token)
+    renderLoginPage()
+    expect(screen.queryByRole('status')).toBeNull()
+    fetchMock.mockResolvedValue(errorResponse(401, 'UNAUTHORIZED', 'A valid access token is required.'))
+
+    await act(async () => {
+      await expect(request('/api/bookings/me', { method: 'GET', token })).rejects.toBeInstanceOf(ApiRequestError)
+    })
+
+    expect(present(screen.queryByRole('status')).textContent).toBe(SESSION_EXPIRED_NOTICE)
   })
 })
