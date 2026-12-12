@@ -335,6 +335,9 @@ Conventions:
 | UI-221 | `BookingDialog` is a `Dialog` titled "Book tickets" (UI-214). It shows the event's name, a field labelled "Tickets" holding `1`, and a "Confirm" button. | `fe: BookingDialog › opens at one ticket` |
 | UI-222 | Buttons "Remove a ticket" and "Add a ticket" change the quantity by `1`. "Remove a ticket" is disabled at `1` and "Add a ticket" at `seats_available`, and both are disabled while the typed quantity is invalid (UI-58, D-61). | `fe: BookingDialog › stepper stays within 1..seats left` |
 | UI-223 | While the quantity is invalid (UI-58), no total is shown, so a wrong or outdated amount is never on screen. | `fe: BookingDialog › no total for an invalid quantity` |
+| UI-224 | Confirming sends one `POST /api/events/{event id}/book` with the body `{"tickets": n}`, `n` a number, and the stored bearer token (UI-50, D-32). | `fe: BookingDialog › posts the ticket count with the token` |
+| UI-225 | The confirmation of UI-19 replaces the form with a tear-off receipt: the heading "Booking confirmed", which takes focus, then the event's name, venue and local date and time (D-41), the ticket count, the total from the server's `total_price` (D-38, D-58) and the booking `id`. | `fe: BookingDialog › shows the receipt for a booking` |
+| UI-226 | After a failed booking the message (UI-61) is an alert, the typed quantity stays and "Confirm" is enabled again; submitting again clears the old message. | `fe: BookingDialog › can be resubmitted after a failure` |
 | UI-79 | `canBook(event, quantity, now)` returns `{ ok: false, reason: 'EVENT_STARTED' }` when `now >= starts_at`, whatever the seat count or quantity (D-10, D-56). | `fe-unit: canBook › started event cannot be booked` |
 | UI-80 | `canBook(event, quantity, now)` returns `{ ok: false, reason: 'SOLD_OUT' }` when the event has not started and `seats_available` is `0` (D-11, D-56). | `fe-unit: canBook › sold out event cannot be booked` |
 
