@@ -5,13 +5,20 @@ import { API_URL } from '../api/config'
 import { SESSION_TOKEN_KEY } from '../auth/session'
 import { SessionProvider } from '../auth/SessionProvider'
 import { ENTER_EMAIL, ENTER_PASSWORD, PASSWORD_TOO_LONG, PASSWORD_TOO_SHORT } from '../domain/credentials'
-import { jsonResponse, onlyFetchCall, restoreFetch, stubFetch, type FetchMock } from '../test/fetchMock'
+import { messageForError, type ApiFailure } from '../domain/errors'
+import { errorResponse, jsonResponse, onlyFetchCall, restoreFetch, stubFetch, type FetchMock } from '../test/fetchMock'
 import { RegisterPage } from './RegisterPage'
 
 const VALID_EMAIL = 'ada@example.com'
 const SUBMIT_BUTTON = 'Register'
 const LOGIN_MARKER = 'Login page'
 const PASSWORD_WITH_SPACES = '  correct horse  '
+const EMAIL_TAKEN_MESSAGE = 'An account with this email already exists.'
+const EMAIL_TAKEN: ApiFailure = { kind: 'api', code: 'EMAIL_TAKEN', message: EMAIL_TAKEN_MESSAGE }
+
+function emailTakenResponse(): Response {
+  return errorResponse(409, 'EMAIL_TAKEN', EMAIL_TAKEN_MESSAGE)
+}
 
 function createdResponse(): Response {
   return jsonResponse(201, { id: '6f1c2d3e-0000-4000-8000-000000000001', email: VALID_EMAIL, is_admin: false })
@@ -63,6 +70,14 @@ function renderRegisterPage() {
 function present<T extends HTMLElement>(element: T | null): T {
   expect(element).not.toBeNull()
   return element as T
+}
+
+function waitForAlert(text: string): Promise<HTMLElement> {
+  return waitFor(() => {
+    const alert = present(screen.queryByRole('alert'))
+    expect(alert).toHaveTextContent(text)
+    return alert
+  })
 }
 
 async function submitRegistration({ email, password }: { email?: string; password?: string }) {
@@ -196,5 +211,90 @@ describe('RegisterPage', () => {
       expect(screen.queryByText(LOGIN_MARKER)).not.toBeNull()
     })
     expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).toBeNull()
+  })
+
+  it('UI-04 UI-172 a 409 EMAIL_TAKEN shows an alert above the form and stays on the register page signed out', async () => {
+    fetchMock.mockResolvedValue(emailTakenResponse())
+    renderRegisterPage()
+
+    await submitRegistration({ email: VALID_EMAIL, password: PASSWORD_WITH_SPACES })
+
+    const alert = await waitForAlert(messageForError(EMAIL_TAKEN))
+    const form = present(present(screen.queryByLabelText('Email')).closest('form'))
+    expect(alert.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByText(LOGIN_MARKER)).toBeNull()
+    expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).toBeNull()
+  })
+
+  const VALIDATION_MESSAGE = 'body.email: value is not a valid email address'
+  const SERVER_INTERNAL_MESSAGE = 'Traceback: database pool exhausted'
+
+  it.each([
+    {
+      id: 'UI-173',
+      what: 'a 422 VALIDATION_ERROR shows the server message',
+      respond: () => {
+        fetchMock.mockResolvedValue(errorResponse(422, 'VALIDATION_ERROR', VALIDATION_MESSAGE))
+      },
+      failure: { kind: 'api', code: 'VALIDATION_ERROR', message: VALIDATION_MESSAGE } as ApiFailure,
+      hiddenServerText: undefined,
+    },
+    {
+      id: 'UI-174',
+      what: 'a 500 INTERNAL_ERROR shows the fixed message, not the server text',
+      respond: () => {
+        fetchMock.mockResolvedValue(errorResponse(500, 'INTERNAL_ERROR', SERVER_INTERNAL_MESSAGE))
+      },
+      failure: { kind: 'api', code: 'INTERNAL_ERROR', message: SERVER_INTERNAL_MESSAGE } as ApiFailure,
+      hiddenServerText: SERVER_INTERNAL_MESSAGE,
+    },
+    {
+      id: 'UI-175',
+      what: 'a network failure shows the network message',
+      respond: () => {
+        fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+      },
+      failure: { kind: 'network' } as ApiFailure,
+      hiddenServerText: undefined,
+    },
+  ])('$id $what', async ({ respond, failure, hiddenServerText }) => {
+    respond()
+    renderRegisterPage()
+
+    await submitRegistration({ email: VALID_EMAIL, password: PASSWORD_WITH_SPACES })
+
+    await waitForAlert(messageForError(failure))
+    if (hiddenServerText !== undefined) {
+      expect(screen.queryByText(hiddenServerText)).toBeNull()
+    }
+  })
+
+  it('UI-176 UI-177 UI-178 UI-03 after a failure the button is enabled again, old messages clear, and a successful retry goes to login', async () => {
+    renderRegisterPage()
+    await submitRegistration({})
+    expect(screen.queryByText(ENTER_EMAIL)).not.toBeNull()
+
+    fetchMock.mockResolvedValueOnce(emailTakenResponse())
+    await submitRegistration({ email: VALID_EMAIL, password: PASSWORD_WITH_SPACES })
+
+    await waitForAlert(messageForError(EMAIL_TAKEN))
+    expect(screen.queryByText(ENTER_EMAIL)).toBeNull()
+    expect(screen.queryByText(ENTER_PASSWORD)).toBeNull()
+    for (const label of ['Email', 'Password']) {
+      const field = present(screen.queryByLabelText(label))
+      expect(field).not.toHaveAttribute('aria-invalid')
+      expect(field).not.toHaveAttribute('aria-describedby')
+    }
+    const button = present(screen.queryByRole('button', { name: SUBMIT_BUTTON }))
+    expect(button).toBeEnabled()
+
+    const respond = holdResponse()
+    await userEvent.setup().click(button)
+
+    expect(screen.queryByRole('alert')).toBeNull()
+    await release(respond)
+    await waitFor(() => {
+      expect(screen.queryByText(LOGIN_MARKER)).not.toBeNull()
+    })
   })
 })
