@@ -326,7 +326,7 @@ Conventions:
 |----|-------------|------|
 | UI-68 | A `401` with code `UNAUTHORIZED` from any API call clears the token from `sessionStorage` and sends the user to login (D-55). | `fe: api client › 401 UNAUTHORIZED logs the user out` |
 | UI-114 | A `401` with code `INVALID_CREDENTIALS` (a failed login) does not call the unauthorized handler, so it does not clear the session or send the user to login. | `fe-api: request › 401 INVALID_CREDENTIALS does not call the unauthorized handler` |
-| UI-69 | Admin routes render only when the token's role is `admin`; anyone else is redirected away (D-04). | `fe: AdminRoute › only role admin gets in` |
+| UI-69 | Admin routes render only when the token's role is `admin`; a signed-in user with any other role is redirected to the dashboard at `/` (D-04). | `fe: AdminRoute › only role admin gets in` |
 | UI-99 | `roleFromToken(token)` returns the token's `role` claim when it is `"admin"` or `"user"` (D-04). The browser never verifies the signature; the server enforces every rule (D-56). | `fe-unit: roleFromToken › returns admin or user` |
 | UI-100 | `roleFromToken(token)` returns `null` when the payload has no `role` claim or the role is neither `"admin"` nor `"user"`. | `fe-unit: roleFromToken › missing or unknown role is null` |
 | UI-101 | `roleFromToken(token)` returns `null` when the token is malformed: not three dot-separated segments, or a payload that is not base64url-encoded JSON. | `fe-unit: roleFromToken › malformed token is null` |
@@ -357,6 +357,7 @@ Conventions:
 | UI-146 | `ProtectedRoute` renders its child routes when the user is signed in. | `fe: ProtectedRoute › signed-in user sees the protected page` |
 | UI-147 | When the user signs out while a protected page is shown, `ProtectedRoute` sends them to login (UI-07, UI-140). | `fe: ProtectedRoute › signOut on a protected page goes to login` |
 | UI-148 | When a `401` with code `UNAUTHORIZED` from `request()` ends the session while a protected page is shown, `ProtectedRoute` sends the user to login (UI-09, UI-68, UI-141). | `fe: ProtectedRoute › 401 UNAUTHORIZED on a protected page goes to login` |
+| UI-149 | `AdminRoute` sends a signed-out user (no role) to `/login` and never renders the admin page (fail closed). | `fe: AdminRoute › signed-out user goes to login` |
 
 ### Error messages
 
