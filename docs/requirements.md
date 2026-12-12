@@ -222,7 +222,44 @@ Conventions:
 | UI-06 | Failed login displays an invalid credentials message and stays on the login page. | `fe: LoginPage › shows invalid credentials message` |
 | UI-07 | Logout clears the stored token and redirects to login (D-43). | `fe: Header › logout clears session` |
 | UI-08 | Unauthenticated access to protected routes redirects to login. | `fe: ProtectedRoute › redirects anonymous user to login` |
-| UI-09 | A `401` response from the API clears the stored session and redirects to login. | `fe: api client › 401 clears session` |
+| UI-09 | A `401` response with code `UNAUTHORIZED` from the API clears the stored session and redirects to login. | `fe: api client › 401 clears session` |
+| UI-106 | `validateRegistration(email, password)` returns `{ ok: true }` for a well-formed email and a password of 8 or more characters and at most 72 UTF-8 bytes (D-02, D-50). | `fe-unit: validateRegistration › accepts valid input` |
+| UI-107 | `validateRegistration` gives the email error "Enter your email." when the email is empty or only whitespace (the backend trims it, AUTH-06). | `fe-unit: validateRegistration › empty email` |
+| UI-108 | `validateRegistration` gives the email error "Enter a valid email address." when the trimmed email does not have exactly one `@`, at least one character before it, and after it a dot with at least one character on each side. This shape check is deliberately looser than the backend's `EmailStr`; the server's `422` covers the rest (AUTH-06). | `fe-unit: validateRegistration › malformed email` |
+| UI-109 | `validateRegistration` gives the password error "Enter your password." when the password is empty. Passwords are not trimmed. | `fe-unit: validateRegistration › empty password` |
+| UI-110 | `validateRegistration` gives the password error "Use at least 8 characters." when the password has from 1 to 7 characters, counted in Unicode code points as the backend does (D-02, AUTH-07). | `fe-unit: validateRegistration › password under 8 characters` |
+| UI-111 | `validateRegistration` gives the password error "That password is too long (72 bytes at most)." when the password is over 72 bytes in UTF-8, so a multi-byte character counts more than once (D-50). | `fe-unit: validateRegistration › password over 72 bytes` |
+| UI-112 | `validateLogin(email, password)` gives the email error "Enter your email." when the email is empty or only whitespace, and the password error "Enter your password." when the password is empty. | `fe-unit: validateLogin › empty fields` |
+| UI-113 | `validateLogin` returns `{ ok: true }` for any non-empty email and password, with no format, length or byte checks, so the UI reveals no rules at login (AUTH-11, D-50). | `fe-unit: validateLogin › accepts any non-empty input` |
+| UI-150 | The login page shows a labelled Email field, a labelled Password field of type `password`, a "Log in" button and a link to the register page. | `fe: LoginPage › renders labelled fields, button and register link` |
+| UI-151 | Submitting the login form with both fields empty shows the `validateLogin` messages for email and password and sends no request (UI-112). | `fe: LoginPage › empty submit shows both messages and sends nothing` |
+| UI-152 | An email of only spaces counts as empty on the login form: the email message is shown and no request is sent (UI-112). | `fe: LoginPage › whitespace email counts as empty` |
+| UI-153 | A password of only spaces is not trimmed on the login form, so no password message is shown for it (UI-112, UI-113). | `fe: LoginPage › whitespace password is not trimmed` |
+| UI-154 | On the login form, a field with an error has `aria-invalid="true"` and an `aria-describedby` pointing at the id of its message; a field without an error has neither attribute. | `fe: LoginPage › field errors are associated with their fields` |
+| UI-155 | A valid login submit sends one `POST /api/auth/login` through `request()` with the email trimmed and the password exactly as typed, surrounding spaces included. | `fe: LoginPage › sends trimmed email and untouched password` |
+| UI-156 | While the login request is pending, the "Log in" button is disabled, and no further submit of the form (a click, Enter, or a submit event fired directly on the form) sends a second request. | `fe: LoginPage › duplicate submit sends one request` |
+| UI-157 | A failed login request shows `messageForError` of the failure in a `role="alert"` element placed before the form (UI-06, UI-84..UI-89). | `fe: LoginPage › failure message is an alert above the form` |
+| UI-158 | A `422 VALIDATION_ERROR` from login shows the server's message (UI-86). | `fe: LoginPage › validation error shows the server message` |
+| UI-159 | A `500 INTERNAL_ERROR` from login shows the fixed `INTERNAL_ERROR` message, never the server's text (UI-89, D-62). | `fe: LoginPage › internal error shows the fixed message` |
+| UI-160 | A network failure during login shows the network message (UI-88). | `fe: LoginPage › network failure shows the network message` |
+| UI-161 | After a failed login request the "Log in" button is enabled again (UI-156). | `fe: LoginPage › button is enabled again after a failure` |
+| UI-162 | Submitting the login form again clears the previous failure message. | `fe: LoginPage › resubmit clears the old failure message` |
+| UI-163 | When the session has expired (`sessionExpired` is `true`, UI-141), the login page shows the notice "Your session has expired. Please log in again." (`SESSION_EXPIRED_NOTICE`) in a `role="status"` element; otherwise no such notice is shown. | `fe: LoginPage › session-expired notice only after an expiry` |
+| UI-164 | When a later login submit passes `validateLogin`, the field messages and their `aria-invalid` / `aria-describedby` attributes from the previous attempt are removed. | `fe: LoginPage › a passing submit clears old field errors` |
+| UI-165 | The register page's Password field is of type `password`, and the page has a link to the login page (UI-01). | `fe: RegisterPage › password field type and login link` |
+| UI-166 | Submitting the register form with an empty or whitespace-only email and an empty password shows the `validateRegistration` messages for both fields and sends no request (UI-107, UI-109). | `fe: RegisterPage › empty submit shows both messages and sends nothing` |
+| UI-167 | On the register form, a field with an error has `aria-invalid="true"` and an `aria-describedby` pointing at the id of its message; a field without an error has neither attribute. | `fe: RegisterPage › field errors are associated with their fields` |
+| UI-168 | A password over 72 bytes in UTF-8 shows the `validateRegistration` 72-byte message on the register form and sends no request (UI-111, D-50). | `fe: RegisterPage › password over 72 bytes is rejected` |
+| UI-169 | The register form does not trim the password: surrounding spaces count towards its length (UI-109). | `fe: RegisterPage › password is not trimmed` |
+| UI-170 | A valid register submit sends one `POST /api/auth/register` through `request()` with the email trimmed and the password exactly as typed, surrounding spaces included. | `fe: RegisterPage › sends trimmed email and untouched password` |
+| UI-171 | While the register request is pending, the "Register" button is disabled, and no further submit of the form (a click, Enter, or a submit event fired directly on the form) sends a second request. | `fe: RegisterPage › duplicate submit sends one request` |
+| UI-172 | A failed register request shows `messageForError` of the failure in a `role="alert"` element placed before the form; the user stays on the register page and no token is stored (UI-04, UI-84..UI-89). | `fe: RegisterPage › failure message is an alert above the form` |
+| UI-173 | A `422 VALIDATION_ERROR` from register shows the server's message (UI-86). | `fe: RegisterPage › validation error shows the server message` |
+| UI-174 | A `500 INTERNAL_ERROR` from register shows the fixed `INTERNAL_ERROR` message, never the server's text (UI-89, D-62). | `fe: RegisterPage › internal error shows the fixed message` |
+| UI-175 | A network failure during register shows the network message (UI-88). | `fe: RegisterPage › network failure shows the network message` |
+| UI-176 | After a failed register request the "Register" button is enabled again (UI-171). | `fe: RegisterPage › button is enabled again after a failure` |
+| UI-177 | Submitting the register form again clears the previous failure message. | `fe: RegisterPage › resubmit clears the old failure message` |
+| UI-178 | When a later register submit passes `validateRegistration`, the field messages and their `aria-invalid` / `aria-describedby` attributes from the previous attempt are removed. | `fe: RegisterPage › a passing submit clears old field errors` |
 
 ### Dashboard, search and booking
 
@@ -236,7 +273,7 @@ Conventions:
 | UI-15 | `canBook(event, now)` returns `false` when `seats_available <= 0` or `now >= starts_at`, and `true` otherwise (D-10). | `fe-unit: canBook › sold out / started / bookable` |
 | UI-16 | Book button is disabled and shows "Sold out" or "Started" when `canBook` is `false`. | `fe: EventCard › disables Book when sold out or started` |
 | UI-17 | Booking dialog restricts ticket quantity to whole numbers from `1` up to `seats_available` (D-29, D-32). | `fe: BookingDialog › quantity limited to 1..max` |
-| UI-18 | Booking dialog computes `total_price` (`price * tickets`) without floating-point rounding errors (D-38). | `fe-unit: totalPrice › 19.99 * 3 = 59.97` |
+| UI-18 | Retired: replaced by UI-92 and UI-93 (`totalCents`). Was: booking dialog computes `total_price` (`price * tickets`) without floating-point rounding errors (D-38). | — |
 | UI-19 | Successful booking shows confirmation and refreshes event seat availability (D-45). | `fe: BookingDialog › success shows confirmation and refreshes seats` |
 | UI-20 | Booking error displays a clear message and refreshes event data (D-45). | `fe: BookingDialog › shows server error and refreshes event` |
 | UI-21 | Confirm button is disabled while a booking request is in flight so double-clicking sends one request. | `fe: BookingDialog › double click sends one request` |
@@ -283,6 +320,9 @@ Conventions:
 | UI-55 | `ticketState(event, now)` returns `sold_out` when the event has not started and `seats_available` is `0` (D-11). | `fe-unit: ticketState › sold out at 0 seats` |
 | UI-56 | `ticketState(event, now)` returns `low_stock` when the event has not started and `seats_available` is from `1` to `9` (D-60). | `fe-unit: ticketState › low stock below 10 seats` |
 | UI-57 | `ticketState(event, now)` returns `available` when the event has not started and `seats_available` is `10` or more (D-60). | `fe-unit: ticketState › available at 10 seats or more` |
+| UI-96 | `seatsLabel(seats)` returns `"0 seats left"` when `seats` is `0`. | `fe-unit: seatsLabel › zero seats` |
+| UI-97 | `seatsLabel(seats)` returns `"Only N left"` when `seats` is from `1` to `9` (e.g. `1` → `"Only 1 left"`, `9` → `"Only 9 left"`) (D-60). | `fe-unit: seatsLabel › only N left below 10 seats` |
+| UI-98 | `seatsLabel(seats)` returns `"N seats left"` when `seats` is `10` or more (e.g. `10` → `"10 seats left"`) (D-60). | `fe-unit: seatsLabel › N seats left at 10 seats or more` |
 
 ### Booking
 
@@ -292,6 +332,8 @@ Conventions:
 | UI-59 | The total updates live as the quantity changes, computed in integer cents and shown in INR (D-57, D-58). | `fe: BookingDialog › total follows quantity` |
 | UI-60 | Double-clicking Confirm, or pressing Enter twice, sends exactly one booking request. | `fe: BookingDialog › duplicate submit sends one request` |
 | UI-61 | A booking error is shown by its code: `INSUFFICIENT_SEATS` and `EVENT_ALREADY_STARTED` get their own messages; any other code shows the server's `message` (D-56). | `fe: BookingDialog › shows message for each error code` |
+| UI-79 | `canBook(event, quantity, now)` returns `{ ok: false, reason: 'EVENT_STARTED' }` when `now >= starts_at`, whatever the seat count or quantity (D-10, D-56). | `fe-unit: canBook › started event cannot be booked` |
+| UI-80 | `canBook(event, quantity, now)` returns `{ ok: false, reason: 'SOLD_OUT' }` when the event has not started and `seats_available` is `0` (D-11, D-56). | `fe-unit: canBook › sold out event cannot be booked` |
 
 ### My bookings
 
@@ -303,13 +345,92 @@ Conventions:
 | UI-65 | The "Past" filter shows bookings whose event has started (`now >= event.starts_at`), whatever their status (D-10). | `fe-unit: filterBookings › past is started events` |
 | UI-66 | Clicking Cancel opens a confirm step; no request is sent until the user confirms, and dismissing sends nothing (D-44). | `fe: BookingRow › cancel needs confirmation` |
 | UI-67 | A cancelled booking shows a "VOID" mark as text on its ticket. | `fe: BookingRow › cancelled booking shows VOID` |
+| UI-81 | `canCancel(booking, now)` returns `true` when the booking's status is `confirmed` and its event has not started (`now < event.starts_at`) (D-10). | `fe-unit: canCancel › confirmed and upcoming can be cancelled` |
+| UI-82 | `canCancel(booking, now)` returns `false` when the booking's event has started (`now >= event.starts_at`), whatever the booking's status (D-10). | `fe-unit: canCancel › started event cannot be cancelled` |
+| UI-83 | `canCancel(booking, now)` returns `false` when the booking's status is `cancelled`. | `fe-unit: canCancel › cancelled booking cannot be cancelled again` |
 
 ### Session
 
 | ID | Requirement | Test |
 |----|-------------|------|
-| UI-68 | A `401` from any API call clears the token from `sessionStorage` and sends the user to login (D-55). | `fe: api client › any 401 logs the user out` |
-| UI-69 | Admin routes render only when the token's role is `admin`; anyone else is redirected away (D-04). | `fe: AdminRoute › only role admin gets in` |
+| UI-68 | A `401` with code `UNAUTHORIZED` from any API call clears the token from `sessionStorage` and sends the user to login (D-55). | `fe: api client › 401 UNAUTHORIZED logs the user out` |
+| UI-114 | A `401` with code `INVALID_CREDENTIALS` (a failed login) does not call the unauthorized handler, so it does not clear the session or send the user to login. | `fe-api: request › 401 INVALID_CREDENTIALS does not call the unauthorized handler` |
+| UI-69 | Admin routes render only when the token's role is `admin`; a signed-in user with any other role is redirected to the dashboard at `/` (D-04). | `fe: AdminRoute › only role admin gets in` |
+| UI-99 | `roleFromToken(token)` returns the token's `role` claim when it is `"admin"` or `"user"` (D-04). The browser never verifies the signature; the server enforces every rule (D-56). | `fe-unit: roleFromToken › returns admin or user` |
+| UI-100 | `roleFromToken(token)` returns `null` when the payload has no `role` claim or the role is neither `"admin"` nor `"user"`. | `fe-unit: roleFromToken › missing or unknown role is null` |
+| UI-101 | `roleFromToken(token)` returns `null` when the token is malformed: not three dot-separated segments, or a payload that is not base64url-encoded JSON. | `fe-unit: roleFromToken › malformed token is null` |
+| UI-102 | `roleFromToken` and `isTokenExpired` decode the payload as base64url: `-` and `_` are read as `+` and `/`, and missing `=` padding is accepted. | `fe-unit: token payload › decodes base64url without padding` |
+| UI-103 | `isTokenExpired(token, now)` returns `false` when the `exp` claim (seconds since the epoch) is after `now`. | `fe-unit: isTokenExpired › future exp is not expired` |
+| UI-104 | `isTokenExpired(token, now)` returns `true` when the `exp` claim is at or before `now` (same rule as the server, AUTH-14). | `fe-unit: isTokenExpired › exp at or before now is expired` |
+| UI-105 | `isTokenExpired(token, now)` returns `true` when the token is malformed or has no `exp` claim (fail closed). | `fe-unit: isTokenExpired › malformed or missing exp is expired` |
+| UI-126 | `getToken()` returns `null` when no token is stored. | `fe-unit: session › getToken is null when nothing is stored` |
+| UI-127 | `setToken(token)` stores the token in `sessionStorage` under one exported key and never writes to `localStorage` (D-55, UI-05). | `fe-unit: session › setToken stores in sessionStorage only` |
+| UI-128 | `getToken()` returns the stored token while it has not expired (UI-103). | `fe-unit: session › getToken returns an unexpired token` |
+| UI-129 | `getToken()` returns `null` and removes the stored token when it has expired (UI-104, D-55). | `fe-unit: session › expired token is null and removed` |
+| UI-130 | `getToken()` returns `null` and removes the stored value when it is malformed (fail closed, UI-105). | `fe-unit: session › malformed token is null and removed` |
+| UI-131 | `clearSession()` removes the stored token (UI-07). | `fe-unit: session › clearSession removes the token` |
+| UI-132 | `getRole()` returns `roleFromToken` of the current token, and `null` when there is no valid token: none stored, expired or malformed (UI-99, UI-100). | `fe-unit: session › getRole follows the current token` |
+| UI-133 | Calling `setToken` twice keeps only the last token. | `fe-unit: session › setToken replaces the previous token` |
+| UI-134 | `getRole()` removes an expired or malformed stored token, as `getToken()` does (UI-129, UI-130). | `fe-unit: session › getRole removes an expired or malformed token` |
+| UI-135 | `clearSession()` removes only the token key and leaves every other `sessionStorage` entry in place. | `fe-unit: session › clearSession leaves other keys alone` |
+| UI-136 | With no token stored, `useSession()` reports `isAuthenticated` `false`, `role` `null` and `sessionExpired` `false`. | `fe: SessionProvider › nothing stored is signed out` |
+| UI-137 | With a valid token stored at mount, `useSession()` reports `isAuthenticated` `true` and the token's role (`admin` or `user`). The role only shows or hides UI; the server stays authoritative (D-56). | `fe: SessionProvider › valid stored token is signed in with its role` |
+| UI-138 | With an expired token stored at mount, `useSession()` reports not authenticated and the token is removed from `sessionStorage` (UI-129). | `fe: SessionProvider › expired stored token is signed out and removed` |
+| UI-139 | `signIn(token)` stores the token with `setToken` and updates the state: authenticated, the token's role, `sessionExpired` `false` (UI-05). | `fe: SessionProvider › signIn stores the token and signs in` |
+| UI-140 | `signOut()` clears the stored token and the state; `sessionExpired` stays `false`, because a logout is not an expiry (UI-07). | `fe: SessionProvider › signOut clears the session without marking it expired` |
+| UI-141 | A `401` with code `UNAUTHORIZED` from `request()` while signed in clears the stored token and the state and sets `sessionExpired` to `true` (UI-09, UI-68, UI-124). | `fe: SessionProvider › 401 UNAUTHORIZED ends the session as expired` |
+| UI-142 | A `401` with code `INVALID_CREDENTIALS` from `request()` leaves the session unchanged (UI-114). | `fe: SessionProvider › 401 INVALID_CREDENTIALS leaves the session alone` |
+| UI-143 | `signIn` after an expiry resets `sessionExpired` to `false`. | `fe: SessionProvider › signIn after expiry clears sessionExpired` |
+| UI-144 | `useSession()` called outside a `SessionProvider` throws an `Error` whose message names `SessionProvider`. | `fe: useSession › outside a SessionProvider throws` |
+| UI-145 | After `SessionProvider` unmounts, a `401` with code `UNAUTHORIZED` from `request()` no longer clears the stored token; the provider puts a no-op unauthorized handler back on unmount. | `fe: SessionProvider › after unmount a 401 no longer clears the token` |
+| UI-146 | `ProtectedRoute` renders its child routes when the user is signed in. | `fe: ProtectedRoute › signed-in user sees the protected page` |
+| UI-147 | When the user signs out while a protected page is shown, `ProtectedRoute` sends them to login (UI-07, UI-140). | `fe: ProtectedRoute › signOut on a protected page goes to login` |
+| UI-148 | When a `401` with code `UNAUTHORIZED` from `request()` ends the session while a protected page is shown, `ProtectedRoute` sends the user to login (UI-09, UI-68, UI-141). | `fe: ProtectedRoute › 401 UNAUTHORIZED on a protected page goes to login` |
+| UI-149 | `AdminRoute` sends a signed-out user (no role) to `/login` and never renders the admin page (fail closed). | `fe: AdminRoute › signed-out user goes to login` |
+
+### Error messages
+
+`messageForError(failure)` turns an API failure into one sentence for the user. `401` handling is not part of it (UI-68).
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-84 | `messageForError` returns "Not enough seats are left. Reduce the number of tickets and try again." for `INSUFFICIENT_SEATS`, whatever the server's `message` (D-56). | `fe-unit: messageForError › insufficient seats has its own message` |
+| UI-85 | `messageForError` returns "This event has already started." for `EVENT_ALREADY_STARTED`, whatever the server's `message` (D-56). | `fe-unit: messageForError › event already started has its own message` |
+| UI-86 | `messageForError` returns the server's `message` unchanged for any other code when that message is non-empty (e.g. `EMAIL_TAKEN`). | `fe-unit: messageForError › other codes show the server message` |
+| UI-87 | `messageForError` returns "Something went wrong. Please try again." when a code without its own message comes with no `message` or an empty one. | `fe-unit: messageForError › missing message falls back to generic text` |
+| UI-88 | `messageForError` returns "Can't reach the server. Check your connection and try again." for a network failure (no response at all). | `fe-unit: messageForError › network failure` |
+| UI-89 | `messageForError` returns "Something went wrong on our side. Please try again in a moment." for `INTERNAL_ERROR` and never the server's text (D-62). | `fe-unit: messageForError › internal error hides server text` |
+
+### API client
+
+`request(path, { method, body?, token? })` in `src/api/client.ts` is the only place that calls `fetch` (UI-50). Failures are thrown as `ApiRequestError`, carrying an `ApiFailure` and the HTTP status.
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-115 | `request` calls `fetch` once at `API_URL` + `path` with the given method. | `fe-api: request › calls fetch at API_URL + path with the method` |
+| UI-116 | `request` sends `body` as JSON with `Content-Type: application/json` only when a body is given; without one it sends no body and no `Content-Type`. | `fe-api: request › JSON body and Content-Type only when there is a body` |
+| UI-117 | `request` sends `Authorization: Bearer <token>` only when a token is given. | `fe-api: request › bearer token only when a token is given` |
+| UI-118 | A `2xx` response with a JSON body resolves to the parsed value. | `fe-api: request › 2xx returns the parsed JSON` |
+| UI-119 | A `204` response resolves to `undefined`. | `fe-api: request › 204 returns undefined` |
+| UI-120 | An error response with the body `{"error": {"code", "message"}}` throws `ApiRequestError` with `failure` `{ kind: 'api', code, message }` and the response's HTTP status. | `fe-api: request › error body becomes ApiRequestError with code, message and status` |
+| UI-121 | An error response whose body is not `{"error": {"code", "message"}}` throws `ApiRequestError` with `failure` `{ kind: 'api', code: 'UNKNOWN_ERROR' }`, no message, and the response's HTTP status. | `fe-api: request › unexpected error body becomes UNKNOWN_ERROR` |
+| UI-122 | A `2xx` response whose body is not valid JSON throws `ApiRequestError` with `failure` `{ kind: 'api', code: 'UNKNOWN_ERROR' }`, no message, and the response's HTTP status. | `fe-api: request › 2xx with invalid JSON becomes UNKNOWN_ERROR` |
+| UI-123 | When `fetch` itself rejects (no response), `request` throws `ApiRequestError` with `failure` `{ kind: 'network' }` and status `0`. | `fe-api: request › fetch rejection becomes a network failure` |
+| UI-124 | A `401` with code `UNAUTHORIZED` calls the handler set with `setUnauthorizedHandler` exactly once and still throws the `ApiRequestError` (UI-09, UI-68). | `fe-api: request › 401 UNAUTHORIZED calls the handler once and throws` |
+| UI-125 | Error statuses other than `401` (`403`, `404`, `405`, `409`, `422`, `500`) do not call the unauthorized handler. | `fe-api: request › other error statuses do not call the unauthorized handler` |
+
+### Money
+
+`src/domain/money.ts` turns the API's 2-decimal price strings into integer cents, multiplies in cents and formats cents as INR (D-38, D-57, D-58).
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-90 | `toCents(price)` turns a 2-decimal price string into integer cents: `"1500.00"` → `150000`, `"0.10"` → `10`, `"0.01"` → `1`, `"0.00"` → `0`, `"99999999.99"` → `9999999999` (D-38, D-57). | `fe-unit: toCents › converts a 2-decimal string to cents` |
+| UI-91 | `toCents(price)` throws for any string that is not digits, a dot and exactly two decimals (`"10"`, `"10.5"`, `"1,500.00"`, `""`, `"abc"`, `"-1.00"`) (D-38). | `fe-unit: toCents › rejects a malformed price` |
+| UI-92 | `totalCents(unitCents, tickets)` returns `unitCents × tickets` as an integer (e.g. `1999 × 3 = 5997`) (D-57). | `fe-unit: totalCents › multiplies in integer cents` |
+| UI-93 | `totalCents(unitCents, tickets)` throws when `tickets` is not a whole number of at least `1`. | `fe-unit: totalCents › rejects a ticket count that is not a whole number ≥ 1` |
+| UI-94 | `formatINR(cents)` shows the INR symbol and always two decimals: `150000` → `"₹1,500.00"`, `5` → `"₹0.05"`, `0` → `"₹0.00"` (D-58). | `fe-unit: formatINR › symbol and two decimals` |
+| UI-95 | `formatINR(cents)` uses Indian digit grouping: `123456700` → `"₹12,34,567.00"`, `9999999999` → `"₹9,99,99,999.99"` (D-58). | `fe-unit: formatINR › Indian grouping` |
 
 ### Admin actions
 

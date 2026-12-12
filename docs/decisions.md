@@ -350,10 +350,11 @@ D-23 rejects disallowed fields; AUTH-08 says a role field on register is ignored
 - **Decision:** B (2026-12-12)
 
 ### D-55 Where is the token kept, and when is it cleared? (replaces D-06)
-- **A. `sessionStorage`; cleared on logout and on any `401` response.** The token is gone when the tab closes.
+- **A. `sessionStorage`; cleared on logout and on a `401` response with code `UNAUTHORIZED`.** The token is gone when the tab closes.
 - **B. `localStorage` (D-06).** The user stays logged in across tabs and restarts.
 - **Trade-off:** A limits how long a token lives in the browser and keeps the backend contract unchanged; B is more convenient but leaves the token behind until it expires. Neither protects against XSS; an httpOnly cookie would, but it changes the backend (D-06 B).
-- **Decision:** A — `sessionStorage`, cleared on logout and on any `401` (2026-12-12)
+- **Decision:** A — `sessionStorage`, cleared on logout and on a `401` with code `UNAUTHORIZED` (2026-12-12)
+- **Amended (2026-12-12):** originally "on any `401`". A failed login also returns `401`, with code `INVALID_CREDENTIALS`, and must not log the user out (UI-114), so only `UNAUTHORIZED` clears the token (UI-09, UI-68, UI-124).
 
 ### D-56 Who decides whether an event has started or has enough seats?
 - **A. The server. The UI pre-checks (disables buttons, limits the quantity) only to help the user, and always shows the server's `EVENT_ALREADY_STARTED` or `INSUFFICIENT_SEATS` when it comes back.**
@@ -393,7 +394,13 @@ The backend has no cap: `BookingRequest.tickets` is `StrictInt` with `ge=1` and 
 - **B. Add a UI-only cap (e.g. 10).**
 - **Trade-off:** A matches the backend; B would block bookings the backend allows.
 - **Decision:** A — the maximum is `seats_available` (2026-12-12)
-- **Note:** D-53 (total price above `NUMERIC(10,2)` gives `422`) is decided but not implemented yet (deferred to the project-wide review). Until it is, a very large ticket count at a very high price can return `500 INTERNAL_ERROR`. The UI shows it like any other error.
+- **Note:** D-53 (total price above `NUMERIC(10,2)` gives `422`) is decided but not implemented yet (deferred to the project-wide review). Until it is, a very large ticket count at a very high price can return `500 INTERNAL_ERROR`. How the UI shows it: see D-62.
+
+### D-62 What does the UI show for `INTERNAL_ERROR`? (replaces the `INTERNAL_ERROR` note under D-61)
+- **A. Its own fixed message, never the server's text:** "Something went wrong on our side. Please try again in a moment."
+- **B. The server's `message`, like any other code.**
+- **Trade-off:** A guarantees nothing internal reaches the user even if the backend's generic message regresses; B relies on API-02 alone.
+- **Decision:** A — a fixed UI message; the server's text is never shown for `INTERNAL_ERROR` (2026-12-12)
 
 ---
 
