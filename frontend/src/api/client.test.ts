@@ -106,6 +106,8 @@ describe('request', () => {
   it.each([
     ['a body without the error envelope', jsonResponse(400, { detail: 'Bad request' })],
     ['a body that is not JSON', textResponse(502, '<html>Bad Gateway</html>')],
+    ['an error envelope without a message', jsonResponse(400, { error: { code: 'BAD_REQUEST' } })],
+    ['an error envelope whose code is not a string', jsonResponse(400, { error: { code: 42, message: 'Bad.' } })],
   ])('UI-121 throws UNKNOWN_ERROR with no message for an error response with %s', async (_, response) => {
     fetchMock.mockResolvedValue(response)
 
@@ -158,6 +160,7 @@ describe('request and the unauthorized handler', () => {
 
   it.each([
     [403, 'FORBIDDEN'],
+    [403, 'UNAUTHORIZED'],
     [404, 'NOT_FOUND'],
     [405, 'METHOD_NOT_ALLOWED'],
     [409, 'EVENT_ALREADY_STARTED'],
