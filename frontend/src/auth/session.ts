@@ -1,19 +1,28 @@
-import type { Role } from '../domain/token'
+import { isTokenExpired, roleFromToken, type Role } from '../domain/token'
 
 export const SESSION_TOKEN_KEY = 'ticketing.token'
 
 export function getToken(): string | null {
-  return undefined as never
+  const token = sessionStorage.getItem(SESSION_TOKEN_KEY)
+  if (token === null) {
+    return null
+  }
+  if (isTokenExpired(token, new Date())) {
+    clearSession()
+    return null
+  }
+  return token
 }
 
-export function setToken(_token: string): void {
-  return undefined
+export function setToken(token: string): void {
+  sessionStorage.setItem(SESSION_TOKEN_KEY, token)
 }
 
 export function clearSession(): void {
-  return undefined
+  sessionStorage.removeItem(SESSION_TOKEN_KEY)
 }
 
 export function getRole(): Role | null {
-  return undefined as never
+  const token = getToken()
+  return token === null ? null : roleFromToken(token)
 }
