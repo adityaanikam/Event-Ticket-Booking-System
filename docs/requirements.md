@@ -246,6 +246,11 @@ Conventions:
 | UI-162 | Submitting the login form again clears the previous failure message. | `fe: LoginPage › resubmit clears the old failure message` |
 | UI-163 | When the session has expired (`sessionExpired` is `true`, UI-141), the login page shows the notice "Your session has expired. Please log in again." (`SESSION_EXPIRED_NOTICE`) in a `role="status"` element; otherwise no such notice is shown. | `fe: LoginPage › session-expired notice only after an expiry` |
 | UI-164 | When a later login submit passes `validateLogin`, the field messages and their `aria-invalid` / `aria-describedby` attributes from the previous attempt are removed. | `fe: LoginPage › a passing submit clears old field errors` |
+| UI-165 | The register page's Password field is of type `password`, and the page has a link to the login page (UI-01). | `fe: RegisterPage › password field type and login link` |
+| UI-166 | Submitting the register form with an empty or whitespace-only email and an empty password shows the `validateRegistration` messages for both fields and sends no request (UI-107, UI-109). | `fe: RegisterPage › empty submit shows both messages and sends nothing` |
+| UI-167 | On the register form, a field with an error has `aria-invalid="true"` and an `aria-describedby` pointing at the id of its message; a field without an error has neither attribute. | `fe: RegisterPage › field errors are associated with their fields` |
+| UI-168 | A password over 72 bytes in UTF-8 shows the `validateRegistration` 72-byte message on the register form and sends no request (UI-111, D-50). | `fe: RegisterPage › password over 72 bytes is rejected` |
+| UI-169 | The register form does not trim the password: surrounding spaces count towards its length (UI-109). | `fe: RegisterPage › password is not trimmed` |
 
 ### Dashboard, search and booking
 
