@@ -145,6 +145,16 @@ describe('SessionProvider', () => {
     expect(result.current.sessionExpired).toBe(false)
     expect(result.current.isAuthenticated).toBe(true)
   })
+
+  it('UI-145 after unmount a 401 UNAUTHORIZED no longer clears the stored token', async () => {
+    sessionStorage.setItem(SESSION_TOKEN_KEY, USER_TOKEN)
+    const { unmount } = renderSession()
+
+    unmount()
+    await receiveUnauthorized('UNAUTHORIZED')
+
+    expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).toBe(USER_TOKEN)
+  })
 })
 
 describe('useSession', () => {
