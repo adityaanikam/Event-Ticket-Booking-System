@@ -75,3 +75,34 @@ def test_EVT_72_add_seats_to_unknown_event_returns_404(client, admin_headers, ev
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "NOT_FOUND"
     assert stored(client, admin_headers, event["id"]) == event
+
+
+MAX_SEATS_PER_REQUEST = 10_000  # D-27
+
+
+def test_EVT_74_adding_the_maximum_per_request_is_accepted(
+    client_showing_500s, admin_headers, db, event
+):
+    response = add_seats(
+        client_showing_500s, admin_headers, event["id"], {"seats": MAX_SEATS_PER_REQUEST}
+    )
+
+    assert response.status_code == 200
+    assert stored_seats(db, event["id"]) == event["seats_available"] + MAX_SEATS_PER_REQUEST
+
+
+@pytest.mark.parametrize(
+    "seats",
+    [
+        pytest.param(MAX_SEATS_PER_REQUEST + 1, id="one_above_limit"),
+        pytest.param(3_000_000_000, id="above_database_integer"),
+    ],
+)
+def test_EVT_74_add_seats_above_limit_is_rejected(
+    client_showing_500s, admin_headers, db, event, seats
+):
+    response = add_seats(client_showing_500s, admin_headers, event["id"], {"seats": seats})
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert stored_seats(db, event["id"]) == event["seats_available"]
