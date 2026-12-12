@@ -23,6 +23,10 @@ describe('messageForError', () => {
     )
   })
 
+  it('UI-86 a code named like a built-in object property shows the server message', () => {
+    expect(messageForError(apiFailure('constructor', 'Custom text'))).toBe('Custom text')
+  })
+
   it('UI-87 an unknown code with no message falls back to the generic text', () => {
     expect(messageForError(apiFailure('SOMETHING_NEW'))).toBe('Something went wrong. Please try again.')
   })
