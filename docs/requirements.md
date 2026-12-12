@@ -342,6 +342,8 @@ Conventions:
 | UI-131 | `clearSession()` removes the stored token (UI-07). | `fe-unit: session › clearSession removes the token` |
 | UI-132 | `getRole()` returns `roleFromToken` of the current token, and `null` when there is no valid token: none stored, expired or malformed (UI-99, UI-100). | `fe-unit: session › getRole follows the current token` |
 | UI-133 | Calling `setToken` twice keeps only the last token. | `fe-unit: session › setToken replaces the previous token` |
+| UI-134 | `getRole()` removes an expired or malformed stored token, as `getToken()` does (UI-129, UI-130). | `fe-unit: session › getRole removes an expired or malformed token` |
+| UI-135 | `clearSession()` removes only the token key and leaves every other `sessionStorage` entry in place. | `fe-unit: session › clearSession leaves other keys alone` |
 
 ### Error messages
 
