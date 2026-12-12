@@ -1,3 +1,5 @@
+export const LOW_STOCK_THRESHOLD = 10
+
 export type TicketState = 'started' | 'sold_out' | 'low_stock' | 'available'
 
 export type TicketStateEvent = {
@@ -5,7 +7,22 @@ export type TicketStateEvent = {
   seats_available: number
 }
 
-export const ticketState: (event: TicketStateEvent, now: Date) => TicketState = () =>
-  undefined as unknown as TicketState
+export function ticketState(event: TicketStateEvent, now: Date): TicketState {
+  if (now.getTime() >= new Date(event.starts_at).getTime()) {
+    return 'started'
+  }
+  if (event.seats_available === 0) {
+    return 'sold_out'
+  }
+  if (event.seats_available < LOW_STOCK_THRESHOLD) {
+    return 'low_stock'
+  }
+  return 'available'
+}
 
-export const seatsLabel: (seats: number) => string = () => undefined as unknown as string
+export function seatsLabel(seats: number): string {
+  if (seats > 0 && seats < LOW_STOCK_THRESHOLD) {
+    return `Only ${String(seats)} left`
+  }
+  return `${String(seats)} seats left`
+}
