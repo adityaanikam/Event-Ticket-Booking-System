@@ -223,6 +223,14 @@ Conventions:
 | UI-07 | Logout clears the stored token and redirects to login (D-43). | `fe: Header › logout clears session` |
 | UI-08 | Unauthenticated access to protected routes redirects to login. | `fe: ProtectedRoute › redirects anonymous user to login` |
 | UI-09 | A `401` response from the API clears the stored session and redirects to login. | `fe: api client › 401 clears session` |
+| UI-106 | `validateRegistration(email, password)` returns `{ ok: true }` for a well-formed email and a password of 8 or more characters and at most 72 UTF-8 bytes (D-02, D-50). | `fe-unit: validateRegistration › accepts valid input` |
+| UI-107 | `validateRegistration` gives the email error "Enter your email." when the email is empty or only whitespace (the backend trims it, AUTH-06). | `fe-unit: validateRegistration › empty email` |
+| UI-108 | `validateRegistration` gives the email error "Enter a valid email address." when the trimmed email does not have exactly one `@`, at least one character before it, and after it a dot with at least one character on each side. This shape check is deliberately looser than the backend's `EmailStr`; the server's `422` covers the rest (AUTH-06). | `fe-unit: validateRegistration › malformed email` |
+| UI-109 | `validateRegistration` gives the password error "Enter your password." when the password is empty. Passwords are not trimmed. | `fe-unit: validateRegistration › empty password` |
+| UI-110 | `validateRegistration` gives the password error "Use at least 8 characters." when the password has from 1 to 7 characters, counted in Unicode code points as the backend does (D-02, AUTH-07). | `fe-unit: validateRegistration › password under 8 characters` |
+| UI-111 | `validateRegistration` gives the password error "That password is too long (72 bytes at most)." when the password is over 72 bytes in UTF-8, so a multi-byte character counts more than once (D-50). | `fe-unit: validateRegistration › password over 72 bytes` |
+| UI-112 | `validateLogin(email, password)` gives the email error "Enter your email." when the email is empty or only whitespace, and the password error "Enter your password." when the password is empty. | `fe-unit: validateLogin › empty fields` |
+| UI-113 | `validateLogin` returns `{ ok: true }` for any non-empty email and password, with no format, length or byte checks, so the UI reveals no rules at login (AUTH-11, D-50). | `fe-unit: validateLogin › accepts any non-empty input` |
 
 ### Dashboard, search and booking
 
