@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime, timedelta
 
 import pytest
@@ -64,3 +65,32 @@ def test_CAN_03_cancel_returns_tickets_to_seats_available(
 
     assert response.status_code == 200
     assert stored_seats(db, event["id"]) == 100
+
+
+def other_user_headers(client) -> dict[str, str]:
+    credentials = {"email": "other@example.com", "password": "another-long-password"}
+    assert client.post("/api/auth/register", json=credentials).status_code == 201
+    response = client.post("/api/auth/login", json=credentials)
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+def assert_rejected_and_nothing_changed(response, status, code, db, booking, event):
+    assert (response.status_code, response.json().get("error", {}).get("code")) == (status, code)
+    assert tuple(stored_booking(db, booking["id"])) == ("confirmed", None)
+    assert stored_seats(db, event["id"]) == 98
+
+
+def test_CAN_05_other_user_cannot_cancel_and_nothing_changes(
+    client, event, booking, db: Session
+):
+    response = cancel(client, other_user_headers(client), booking["id"])
+
+    assert_rejected_and_nothing_changed(response, 403, "FORBIDDEN", db, booking, event)
+
+
+def test_CAN_10_cancel_unknown_booking_returns_404(
+    client, user_headers, event, booking, db: Session
+):
+    response = cancel(client, user_headers, str(uuid.uuid4()))
+
+    assert_rejected_and_nothing_changed(response, 404, "NOT_FOUND", db, booking, event)
