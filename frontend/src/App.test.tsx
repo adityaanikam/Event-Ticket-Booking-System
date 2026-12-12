@@ -1,6 +1,6 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useNavigate } from 'react-router'
 import { App } from './App'
 import { SESSION_TOKEN_KEY } from './auth/session'
 import { jsonResponse, restoreFetch, stubFetch } from './test/fetchMock'
@@ -164,6 +164,56 @@ describe('App', () => {
 
       expect(heading('Log in')).toBeNull()
       expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeNull()
+    } finally {
+      restoreFetch()
+    }
+  })
+
+  it('UI-263 the skip link is visually hidden until it has focus', () => {
+    signIn()
+    stubFetch().mockImplementation(() => Promise.resolve(jsonResponse(200, [])))
+
+    try {
+      renderAppAt('/')
+
+      expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveClass('sr-only', 'focus:not-sr-only')
+    } finally {
+      restoreFetch()
+    }
+  })
+
+  it('UI-264 the /login redirect lands on the dashboard', () => {
+    signIn()
+    stubFetch().mockImplementation(() => Promise.resolve(jsonResponse(200, [])))
+
+    try {
+      renderAppAt('/login')
+
+      expect(heading('Find your next event')).not.toBeNull()
+    } finally {
+      restoreFetch()
+    }
+  })
+
+  it('UI-267 the /login redirect replaces the history entry', async () => {
+    signIn()
+    stubFetch().mockImplementation(() => Promise.resolve(jsonResponse(200, [])))
+    function Back() {
+      const navigate = useNavigate()
+      return <button onClick={() => void navigate(-1)}>Back</button>
+    }
+
+    try {
+      render(
+        <MemoryRouter initialEntries={['/bookings', '/login']} initialIndex={1}>
+          <App />
+          <Back />
+        </MemoryRouter>,
+      )
+
+      await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+
+      expect(screen.getByRole('link', { name: 'My bookings' })).toHaveAttribute('aria-current', 'page')
     } finally {
       restoreFetch()
     }

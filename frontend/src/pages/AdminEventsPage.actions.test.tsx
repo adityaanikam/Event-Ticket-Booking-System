@@ -314,4 +314,66 @@ describe('AdminEventsPage actions', () => {
     })
     expect(screen.getByRole('dialog', { name: 'Delete event' })).toHaveTextContent('Opera')
   })
+
+  it('UI-262 has a level-1 heading "Manage events" in every state', async () => {
+    const title = () => screen.queryByRole('heading', { level: 1, name: 'Manage events' })
+
+    fetchMock.mockResolvedValueOnce(listOf())
+    const empty = render(<AdminEventsPage />)
+    expect(title(), 'while loading').not.toBeNull()
+    await screen.findByText('No upcoming events')
+    expect(title(), 'when empty').not.toBeNull()
+    empty.unmount()
+
+    fetchMock.mockResolvedValueOnce(errorResponse(500, 'INTERNAL_ERROR', 'Internal server error'))
+    const failed = render(<AdminEventsPage />)
+    await screen.findByRole('alert')
+    expect(title(), 'after a failure').not.toBeNull()
+    failed.unmount()
+
+    fetchMock.mockResolvedValueOnce(listOf(anEvent('Jazz')))
+    render(<AdminEventsPage />)
+    await screen.findByRole('table', { name: 'Events' })
+    expect(title(), 'with events').not.toBeNull()
+  })
+
+  it('UI-265 moves focus to the page heading after a delete', async () => {
+    fetchMock
+      .mockResolvedValueOnce(listOf(anEvent('Jazz'), anEvent('Opera')))
+      .mockResolvedValueOnce(noContentResponse())
+      .mockResolvedValueOnce(listOf(anEvent('Opera')))
+    render(<AdminEventsPage />)
+    const dialog = await openDialog('Delete Jazz', 'Delete event')
+
+    await userEvent.click(button(dialog, 'Delete'))
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    expect(document.activeElement?.tagName).toBe('H1')
+    expect(document.activeElement).toHaveTextContent('Manage events')
+  })
+
+  it('UI-268 a late delete does not steal focus from another control', async () => {
+    const removal = pendingResponse()
+    fetchMock
+      .mockResolvedValueOnce(listOf(anEvent('Jazz'), anEvent('Opera')))
+      .mockReturnValueOnce(removal.promise)
+      .mockResolvedValueOnce(listOf(anEvent('Opera')))
+    render(<AdminEventsPage />)
+    const dialog = await openDialog('Delete Jazz', 'Delete event')
+    await userEvent.click(button(dialog, 'Delete'))
+    await userEvent.click(button(dialog, 'Close'))
+    const elsewhere = screen.getByRole('button', { name: 'Delete Opera' })
+    act(() => {
+      elsewhere.focus()
+    })
+
+    await answer(removal, noContentResponse())
+
+    await waitFor(() => {
+      expect(listed()).toHaveLength(1)
+    })
+    expect(elsewhere).toHaveFocus()
+  })
 })
