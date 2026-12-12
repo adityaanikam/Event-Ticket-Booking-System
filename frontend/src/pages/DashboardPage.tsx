@@ -7,6 +7,7 @@ import { EventFilters, type SearchFilters } from '../components/EventFilters'
 import { formStyles } from '../components/formStyles'
 import { messageForThrown } from '../components/messageForThrown'
 import { Hero } from '../components/Hero'
+import { MainContent } from '../components/skipToContent'
 
 type FoundEvent = EventCardEvent & { id: string }
 
@@ -130,7 +131,7 @@ export function DashboardPage() {
   const found = outcome !== null && 'events' in outcome ? outcome.events : []
 
   return (
-    <main>
+    <MainContent>
       <Hero />
       <EventFilters onSearch={searchFor} pending={outcome === null} />
       <div className="mx-auto w-full max-w-3xl px-4 py-6">
@@ -146,6 +147,6 @@ export function DashboardPage() {
           onRefresh={refresh}
         />
       ))}
-    </main>
+    </MainContent>
   )
 }

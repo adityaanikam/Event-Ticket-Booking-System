@@ -1,3 +1,4 @@
+import type { Ref } from 'react'
 import type { BookingStatus } from '../domain/booking'
 import { formatEventDate } from '../domain/formatEventDate'
 import { formatINR, toCents } from '../domain/money'
@@ -21,11 +22,13 @@ function LocalTime({ instant }: { instant: string }) {
   return <time dateTime={instant}>{`${day} ${month} ${year}, ${time}`}</time>
 }
 
-export function BookingTicket({ booking }: { booking: BookingTicketBooking }) {
+type BookingTicketProps = { booking: BookingTicketBooking; headingRef?: Ref<HTMLHeadingElement> }
+
+export function BookingTicket({ booking, headingRef }: BookingTicketProps) {
   return (
     <article className="rounded-lg border border-grey bg-paper p-4 wrap-break-word">
       <div className="flex items-start justify-between gap-3">
-        <h2 className="min-w-0 text-lg font-medium">{booking.event.name}</h2>
+        <h2 ref={headingRef} tabIndex={-1} className="min-w-0 text-lg font-medium">{booking.event.name}</h2>
         {booking.status === 'cancelled' && (
           <p className="shrink-0 rounded border-2 border-vermilion px-2 font-mono font-medium text-vermilion">VOID</p>
         )}

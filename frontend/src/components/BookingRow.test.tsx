@@ -196,3 +196,16 @@ describe('BookingRow VOID mark', () => {
     expect(screen.getByText('VOID')).toHaveClass('text-vermilion')
   })
 })
+
+describe('BookingRow focus', () => {
+  it('UI-266 moves focus to the booking heading after confirming a cancel', async () => {
+    const user = userEvent.setup()
+    fetchMock.mockReturnValue(pendingResponse().promise)
+    render(row(aBooking()))
+
+    await confirmCancel(user)
+
+    expect(document.activeElement?.tagName).toBe('H2')
+    expect(document.activeElement).toHaveTextContent('Jazz Night')
+  })
+})

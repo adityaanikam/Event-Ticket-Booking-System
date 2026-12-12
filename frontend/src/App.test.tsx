@@ -1,5 +1,6 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, useNavigate } from 'react-router'
 import { App } from './App'
 import { SESSION_TOKEN_KEY } from './auth/session'
 import { jsonResponse, restoreFetch, stubFetch } from './test/fetchMock'
@@ -126,6 +127,93 @@ describe('App', () => {
       renderAppAt('/admin')
 
       expect(heading('Log in')).not.toBeNull()
+    } finally {
+      restoreFetch()
+    }
+  })
+
+  it('UI-263 the skip link is the first tab stop and targets main', async () => {
+    stubFetch().mockImplementation(() => Promise.resolve(jsonResponse(200, [])))
+
+    try {
+      signIn('admin')
+      for (const path of ['/', '/bookings', '/admin']) {
+        renderAppAt(path)
+
+        await userEvent.tab()
+
+        const link = document.activeElement
+        expect(link?.textContent, `first tab stop on ${path}`).toBe('Skip to content')
+        const main = screen.getByRole('main')
+        expect(link).toHaveAttribute('href', `#${main.id}`)
+        expect(main.id).not.toBe('')
+        expect(main).toHaveAttribute('tabindex', '-1')
+        cleanup()
+      }
+    } finally {
+      restoreFetch()
+    }
+  })
+
+  it('UI-264 a signed-in user on /login is sent to /', () => {
+    signIn()
+    stubFetch().mockImplementation(() => Promise.resolve(jsonResponse(200, [])))
+
+    try {
+      renderAppAt('/login')
+
+      expect(heading('Log in')).toBeNull()
+      expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeNull()
+    } finally {
+      restoreFetch()
+    }
+  })
+
+  it('UI-263 the skip link is visually hidden until it has focus', () => {
+    signIn()
+    stubFetch().mockImplementation(() => Promise.resolve(jsonResponse(200, [])))
+
+    try {
+      renderAppAt('/')
+
+      expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveClass('sr-only', 'focus:not-sr-only')
+    } finally {
+      restoreFetch()
+    }
+  })
+
+  it('UI-264 the /login redirect lands on the dashboard', () => {
+    signIn()
+    stubFetch().mockImplementation(() => Promise.resolve(jsonResponse(200, [])))
+
+    try {
+      renderAppAt('/login')
+
+      expect(heading('Find your next event')).not.toBeNull()
+    } finally {
+      restoreFetch()
+    }
+  })
+
+  it('UI-267 the /login redirect replaces the history entry', async () => {
+    signIn()
+    stubFetch().mockImplementation(() => Promise.resolve(jsonResponse(200, [])))
+    function Back() {
+      const navigate = useNavigate()
+      return <button onClick={() => void navigate(-1)}>Back</button>
+    }
+
+    try {
+      render(
+        <MemoryRouter initialEntries={['/bookings', '/login']} initialIndex={1}>
+          <App />
+          <Back />
+        </MemoryRouter>,
+      )
+
+      await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+
+      expect(screen.getByRole('link', { name: 'My bookings' })).toHaveAttribute('aria-current', 'page')
     } finally {
       restoreFetch()
     }

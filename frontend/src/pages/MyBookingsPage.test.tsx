@@ -288,3 +288,27 @@ describe('MyBookingsPage after a failed cancel', () => {
     )
   })
 })
+
+describe('MyBookingsPage headings', () => {
+  it('UI-261 has a level-1 heading "My bookings" in every state', async () => {
+    const title = () => screen.queryByRole('heading', { level: 1, name: 'My bookings' })
+
+    fetchMock.mockResolvedValueOnce(bookingsResponse())
+    const empty = render(<MyBookingsPage />)
+    expect(title(), 'while loading').not.toBeNull()
+    await screen.findByText('You have no bookings')
+    expect(title(), 'when empty').not.toBeNull()
+    empty.unmount()
+
+    fetchMock.mockResolvedValueOnce(errorResponse(500, 'INTERNAL_ERROR', 'Internal server error'))
+    const failed = render(<MyBookingsPage />)
+    await screen.findByRole('alert')
+    expect(title(), 'after a failure').not.toBeNull()
+    failed.unmount()
+
+    fetchMock.mockResolvedValueOnce(bookingsResponse(aBooking('Jazz')))
+    render(<MyBookingsPage />)
+    await screen.findByRole('heading', { name: 'Jazz' })
+    expect(title(), 'with bookings').not.toBeNull()
+  })
+})
