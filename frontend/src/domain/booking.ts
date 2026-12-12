@@ -32,3 +32,15 @@ export type CancellableBooking = {
 export function canCancel(booking: CancellableBooking, now: Date): boolean {
   return booking.status === 'confirmed' && !hasStarted(booking.event.starts_at, now)
 }
+
+export type BookingFilter = 'all' | 'confirmed' | 'cancelled' | 'past'
+
+export function filterBookings<T extends CancellableBooking>(bookings: T[], filter: BookingFilter, now: Date): T[] {
+  const matches: Record<BookingFilter, (booking: T) => boolean> = {
+    all: () => true,
+    confirmed: (booking) => booking.status === 'confirmed' && !hasStarted(booking.event.starts_at, now),
+    cancelled: (booking) => booking.status === 'cancelled',
+    past: (booking) => hasStarted(booking.event.starts_at, now),
+  }
+  return bookings.filter(matches[filter])
+}

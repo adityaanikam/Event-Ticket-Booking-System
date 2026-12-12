@@ -358,6 +358,32 @@ Conventions:
 | UI-82 | `canCancel(booking, now)` returns `false` when the booking's event has started (`now >= event.starts_at`), whatever the booking's status (D-10). | `fe-unit: canCancel › started event cannot be cancelled` |
 | UI-83 | `canCancel(booking, now)` returns `false` when the booking's status is `cancelled`. | `fe-unit: canCancel › cancelled booking cannot be cancelled again` |
 
+### My bookings page
+
+`MyBookingsPage` shows the signed-in user's bookings (UI-30, UI-31) and the status and time filters (UI-62 to UI-65). Cancelling is not part of this slice.
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-230 | A signed-in user who opens `/bookings` sees the `Header` and the `MyBookingsPage`; a signed-out visitor is sent to the login page (UI-08). | `fe: App › /bookings serves My Bookings to a signed-in user only` |
+| UI-231 | When `MyBookingsPage` opens it sends one `GET /api/bookings/me` with the stored bearer token and lists the bookings in the order the server returns them, newest first (BKG-34, D-35). | `fe: MyBookingsPage › loads my bookings on open` |
+| UI-232 | Each booking shows the event's name as a heading, the venue, the event's start and the booked time in local time (D-41), the ticket count, the server's `total_price` in INR (D-38, D-58), and its status as the text "Confirmed" or "Cancelled" (UI-78). | `fe: MyBookingsPage › formats a booking` |
+| UI-233 | Buttons "All", "Confirmed", "Cancelled" and "Past", in a group labelled "Filter bookings", choose which bookings are listed (UI-62 to UI-65). "All" is chosen on open, the chosen button has `aria-pressed="true"`, choosing sends no request, and "Past" and "Confirmed" are judged at the time the bookings arrived. A filter that matches nothing says "No bookings match this filter". | `fe: MyBookingsPage › filters the list` |
+
+### Cancelling a booking
+
+`BookingRow` is one booking on My Bookings: its ticket (UI-232) and the cancel action (UI-33 to UI-36, UI-66, UI-67).
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-234 | The "Cancel" button of a `BookingRow` opens a `Dialog` (UI-214) titled "Cancel booking?" that names the event and the ticket count, with the buttons "Yes, cancel" and "Keep booking". "Keep booking", "Close" and Escape dismiss it (UI-66). "Yes, cancel" closes it. | `fe: BookingRow › asks to confirm the cancel` |
+| UI-235 | Confirming sends one `POST /api/bookings/{booking id}/cancel` with the stored bearer token and no body. When the server answers, success or error, `BookingRow` asks for the bookings to be reloaded (D-45). "Cancel" is disabled from confirming until an error answer arrives; after a success it stays disabled until the reloaded booking replaces it. An error is shown with `messageForError` as an alert in that row. | `fe: BookingRow › sends the cancel request` |
+| UI-236 | `MyBookingsPage` lists each booking as a `BookingRow`, judging `canCancel` at the time the bookings arrived. A reload asked for by a row sends `GET /api/bookings/me` again and replaces the list without showing the loading state, keeping the chosen filter. | `fe: MyBookingsPage › reloads after a cancel` |
+| UI-237 | Confirming a cancel again after a failure removes the earlier error message from the row. | `fe: BookingRow › retry clears the old error` |
+| UI-238 | A reload response that arrives after the response to a later reload is ignored, so a cancelled booking does not show as confirmed again. | `fe: MyBookingsPage › ignores a late reload` |
+| UI-239 | A booking of one ticket reads "1 ticket", on the row and in the confirm dialog; any other count reads "N tickets". | `fe: BookingRow › says 1 ticket` |
+| UI-240 | The "VOID" mark of a cancelled booking (UI-67) is drawn in the theme's vermilion (the `vermilion` colour in `index.css`, which reserves it for this). The colour only adds emphasis: the word "VOID" and the status "Cancelled" say it without colour (UI-78). | `fe: BookingRow › VOID is vermilion` |
+| UI-241 | An error from a failed cancel (UI-235) is still shown in its row after the reload it asked for has arrived. | `fe: MyBookingsPage › keeps the cancel error after reload` |
+
 ### Session
 
 | ID | Requirement | Test |

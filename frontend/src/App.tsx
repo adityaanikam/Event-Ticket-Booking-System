@@ -4,6 +4,7 @@ import { SessionProvider } from './auth/SessionProvider'
 import { Header } from './components/Header'
 import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
+import { MyBookingsPage } from './pages/MyBookingsPage'
 import { RegisterPage } from './pages/RegisterPage'
 
 export function App() {
@@ -20,6 +21,15 @@ export function App() {
                 <>
                   <Header />
                   <DashboardPage />
+                </>
+              }
+            />
+            <Route
+              path="/bookings"
+              element={
+                <>
+                  <Header />
+                  <MyBookingsPage />
                 </>
               }
             />

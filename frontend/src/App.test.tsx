@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { App } from './App'
 import { SESSION_TOKEN_KEY } from './auth/session'
@@ -55,6 +55,24 @@ describe('App', () => {
 
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeNull()
     expect(heading('Log in')).toBeNull()
+  })
+
+  it('UI-230 /bookings serves My Bookings to a signed-in user only', async () => {
+    renderAppAt('/bookings')
+    expect(heading('Log in')).not.toBeNull()
+    cleanup()
+
+    signIn()
+    stubFetch().mockResolvedValue(jsonResponse(200, []))
+
+    try {
+      renderAppAt('/bookings')
+
+      expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeNull()
+      expect(await screen.findByText('You have no bookings')).toBeInTheDocument()
+    } finally {
+      restoreFetch()
+    }
   })
 
   it('UI-204 a signed-in user on / sees the header and the events', async () => {
