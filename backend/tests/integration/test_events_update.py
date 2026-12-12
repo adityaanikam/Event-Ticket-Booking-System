@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.clock import FixedClock
 from tests.integration.event_text_limits import FIELDS, MAX_LENGTHS, text_of_length
+from tests.integration.json_numbers import PRICES_AS_JSON_NUMBERS, body_with_raw_number
 
 
 @pytest.fixture
@@ -346,3 +347,20 @@ def test_EVT_54_update_accepts_price_with_up_to_two_decimals(
 
     assert response.status_code == 200
     assert stored_row(db, event["id"]).ticket_price == Decimal(price)
+
+
+@pytest.mark.parametrize("literal", PRICES_AS_JSON_NUMBERS)
+def test_EVT_54_update_rejects_price_sent_as_json_number_like_create(
+    client, admin_headers, create_event, original, clock, db, literal
+):
+    event = create_event(original)
+    before = stored_row(db, event["id"])
+
+    response = client.put(
+        f"/api/events/{event['id']}",
+        content=body_with_raw_number(replacement(clock), "ticket_price", literal),
+        headers={**admin_headers, "Content-Type": "application/json"},
+    )
+
+    assert (response.status_code, error_code(response)) == (422, "VALIDATION_ERROR")
+    assert stored_row(db, event["id"]) == before
