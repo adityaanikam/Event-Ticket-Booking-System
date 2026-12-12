@@ -62,7 +62,8 @@ class EventUpdateRequest(BaseModel):
     venue: trimmed_text(200)
     category: trimmed_text(50)  # D-17
     starts_at: AwareDatetime  # CLAUDE.md: naive datetimes are rejected
-    ticket_price: MoneyString = Field(ge=0, decimal_places=2)  # D-21; EVT-12: whole cents only
+    # D-21: free events allowed. EVT-12: whole cents, and it must fit NUMERIC(10,2).
+    ticket_price: MoneyString = Field(ge=0, max_digits=10, decimal_places=2)
 
 
 class EventCreateRequest(EventUpdateRequest):
