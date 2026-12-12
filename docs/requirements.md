@@ -388,6 +388,35 @@ Conventions:
 | UI-148 | When a `401` with code `UNAUTHORIZED` from `request()` ends the session while a protected page is shown, `ProtectedRoute` sends the user to login (UI-09, UI-68, UI-141). | `fe: ProtectedRoute › 401 UNAUTHORIZED on a protected page goes to login` |
 | UI-149 | `AdminRoute` sends a signed-out user (no role) to `/login` and never renders the admin page (fail closed). | `fe: AdminRoute › signed-out user goes to login` |
 
+### App shell
+
+`Header` is the navigation bar of the app shell. UI-07 (logout) is also specified on it.
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-179 | For a signed-in user, `Header` shows a navigation landmark named "Main" with a link "Events" to `/` and a link "My bookings" to `/bookings`, and a "Log out" button. | `fe: Header › signed-in user sees the main links and log out` |
+| UI-180 | `Header` shows a link "Admin" to `/admin` only when the role is `admin`; a user with role `user` does not get it. This is UX only, the server enforces the role (UI-40, D-56). | `fe: Header › admin link only for admins` |
+| UI-181 | For a signed-out user, `Header` shows no "Events", "My bookings" or "Admin" link and no "Log out" button. | `fe: Header › signed-out user gets no navigation` |
+| UI-182 | The link for the current page has `aria-current="page"`; the other links do not. On `/bookings`, "Events" is not marked current. | `fe: Header › marks only the current page` |
+| UI-183 | `App` serves the login page at `/login` and the register page at `/register`, both inside one session provider. | `fe: App › serves the login and register pages` |
+| UI-184 | A signed-out visitor who opens `/` is sent to the login page (UI-08). | `fe: App › signed-out visitor to / lands on login` |
+| UI-185 | A signed-in user who opens `/` stays there and sees the `Header`. The events list itself comes in a later slice. | `fe: App › signed-in user sees the header` |
+| UI-186 | The running app serves `App` at every path, so opening a page such as `/register` directly shows that page. | `fe: main › opening /register directly shows the register page` |
+
+### Ticket card
+
+`EventCard` draws one event as a ticket: a date column, a middle text block and a right-hand stub. `now` is passed in; the card never reads the clock. The Book button (UI-16) is not part of this slice.
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-187 | The date column shows the event's start date and time in the browser's local time zone, in a `<time>` element whose `dateTime` is `starts_at`. It comes from `formatEventDate` (UI-22), which gives day, short month, year and 24-hour time, e.g. `1`, `Jan`, `2027`, `01:30` (D-41, D-59). | `fe: EventCard › shows the local date and time` |
+| UI-188 | The middle block shows the event name as a heading, then the venue and the category. | `fe: EventCard › shows name, venue and category` |
+| UI-189 | The stub shows the ticket price as INR through `formatINR`, so the currency symbol comes from the single constant (`"1500.00"` → `"₹1,500.00"`) (D-57, D-58). | `fe: EventCard › shows the price in INR` |
+| UI-190 | For an event that has not started and has from `1` to `9` seats, the stub says `"Only N left"` in text. The card has no seat bar (no `progressbar` or `meter`) (D-60). | `fe: EventCard › low stock is said in text, with no seat bar` |
+| UI-191 | The stub says `"Sold out"` in text when an upcoming event has no seats, and `"Started"` once the event has started, whatever the seat count, so status is never shown by colour alone (D-10, UI-78). | `fe: EventCard › says Sold out and Started in text` |
+| UI-192 | A dashed perforation with two notches separates the stub from the rest of the card. It is decoration and is hidden from screen readers. | Manual check at 375px, 768px and 1280px |
+| UI-193 | For an event that has not started and has `10` or more seats, the stub says `"N seats left"` (D-60). | `fe: EventCard › shows the seat count at 10 seats or more` |
+
 ### Error messages
 
 `messageForError(failure)` turns an API failure into one sentence for the user. `401` handling is not part of it (UI-68).
