@@ -94,3 +94,20 @@ def test_CAN_10_cancel_unknown_booking_returns_404(
     response = cancel(client, user_headers, str(uuid.uuid4()))
 
     assert_rejected_and_nothing_changed(response, 404, "NOT_FOUND", db, booking, event)
+
+
+def test_CAN_07_second_cancel_is_rejected_and_seats_are_unchanged(
+    client, user_headers, event, booking, db: Session, clock: FixedClock
+):
+    assert cancel(client, user_headers, booking["id"]).status_code == 200
+    first_cancelled_at = clock.now()
+    clock.advance(timedelta(minutes=5))
+
+    response = cancel(client, user_headers, booking["id"])
+
+    assert (response.status_code, response.json().get("error", {}).get("code")) == (
+        409,
+        "BOOKING_ALREADY_CANCELLED",
+    )
+    assert tuple(stored_booking(db, booking["id"])) == ("cancelled", first_cancelled_at)
+    assert stored_seats(db, event["id"]) == 100
