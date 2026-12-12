@@ -51,7 +51,7 @@ class EventUpdateRequest(BaseModel):
     venue: trimmed_text(200)
     category: trimmed_text(50)  # D-17
     starts_at: AwareDatetime  # CLAUDE.md: naive datetimes are rejected
-    ticket_price: Decimal = Field(ge=0)  # D-21
+    ticket_price: Decimal = Field(ge=0, decimal_places=2)  # D-21; EVT-12: whole cents only
 
 
 class EventCreateRequest(EventUpdateRequest):
