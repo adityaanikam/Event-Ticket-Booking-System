@@ -11,7 +11,12 @@ from app.domain.bookings import (
     ensure_valid_ticket_count,
     total_price,
 )
-from app.domain.errors import InsufficientSeatsError
+from app.domain.errors import (
+    BookingAlreadyCancelledError,
+    BookingNotFoundError,
+    ForbiddenError,
+    InsufficientSeatsError,
+)
 from app.domain.events import ensure_not_started
 from app.repositories.bookings import BookingRepository
 from app.repositories.events import EventRepository
@@ -63,7 +68,10 @@ def cancel_my_booking(
 ) -> Booking:
     """Mark the booking cancelled, check the event, return the seats: one transaction (D-36)."""
     now = clock.now()
-    booking = BookingRepository(session).mark_cancelled(booking_id, user_id, now)
+    bookings = BookingRepository(session)
+    booking = bookings.mark_cancelled(booking_id, user_id, now)
+    if booking is None:
+        _raise_why_booking_was_not_cancelled(bookings, booking_id, user_id)
     events = EventRepository(session)
     event = existing_event(events, booking.event_id)
     # The UPDATE only matched a confirmed booking, so that is the status the rule checks.
@@ -71,3 +79,15 @@ def cancel_my_booking(
     events.return_seats(event.id, cancellation.seats_returned)
     session.commit()
     return booking
+
+
+def _raise_why_booking_was_not_cancelled(
+    bookings: BookingRepository, booking_id: uuid.UUID, user_id: uuid.UUID
+) -> NoReturn:
+    """The conditional UPDATE matched no row: report the rule that failed."""
+    booking = bookings.get(booking_id)
+    if booking is None:
+        raise BookingNotFoundError
+    if booking.user_id != user_id:
+        raise ForbiddenError  # D-33: only the owner may cancel, admins included
+    raise BookingAlreadyCancelledError  # the only status left that the UPDATE skips

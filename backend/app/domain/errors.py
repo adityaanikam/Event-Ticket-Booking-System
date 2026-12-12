@@ -44,3 +44,7 @@ class InsufficientSeatsError(Exception):
 
 class BookingAlreadyCancelledError(Exception):
     """The booking was cancelled before, so it cannot be cancelled again (CAN-07)."""
+
+
+class BookingNotFoundError(Exception):
+    """No booking has the requested id (CAN-10)."""

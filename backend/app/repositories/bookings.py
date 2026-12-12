@@ -16,8 +16,16 @@ class BookingRepository:
         self._session.flush()
         return booking
 
-    def mark_cancelled(self, booking_id: uuid.UUID, user_id: uuid.UUID, now: datetime) -> Booking:
-        """One atomic conditional UPDATE, so concurrent cancels can only succeed once (D-36)."""
+    def get(self, booking_id: uuid.UUID) -> Booking | None:
+        return self._session.get(Booking, booking_id)
+
+    def mark_cancelled(
+        self, booking_id: uuid.UUID, user_id: uuid.UUID, now: datetime
+    ) -> Booking | None:
+        """One atomic conditional UPDATE, so concurrent cancels can only succeed once (D-36).
+
+        Returns None if the booking is unknown, someone else's, or not confirmed.
+        """
         statement = (
             update(Booking)
             .where(
@@ -28,7 +36,7 @@ class BookingRepository:
             .values(status=BOOKING_CANCELLED, cancelled_at=now)
             .returning(Booking)
         )
-        return self._session.scalars(statement).one()
+        return self._session.scalars(statement).one_or_none()
 
     def list_for_user(self, user_id: uuid.UUID) -> list[tuple[Booking, Event]]:
         """The user's bookings, cancelled ones included, newest first (D-35)."""
