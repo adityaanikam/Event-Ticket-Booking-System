@@ -2,7 +2,11 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
-from app.domain.errors import InsufficientSeatsError, InvalidTicketCountError
+from app.domain.errors import (
+    BookingAlreadyCancelledError,
+    InsufficientSeatsError,
+    InvalidTicketCountError,
+)
 
 MIN_TICKETS = 1
 
@@ -36,4 +40,6 @@ class Cancellation:
 
 def cancel_booking(status: str, tickets: int, starts_at: datetime, now: datetime) -> Cancellation:
     """D-34: the booking becomes cancelled at the clock's now; D-36: its tickets go back."""
+    if status == "cancelled":
+        raise BookingAlreadyCancelledError
     return Cancellation(status="cancelled", cancelled_at=now, seats_returned=tickets)
