@@ -305,6 +305,9 @@ Conventions:
 | UI-65 | The "Past" filter shows bookings whose event has started (`now >= event.starts_at`), whatever their status (D-10). | `fe-unit: filterBookings › past is started events` |
 | UI-66 | Clicking Cancel opens a confirm step; no request is sent until the user confirms, and dismissing sends nothing (D-44). | `fe: BookingRow › cancel needs confirmation` |
 | UI-67 | A cancelled booking shows a "VOID" mark as text on its ticket. | `fe: BookingRow › cancelled booking shows VOID` |
+| UI-81 | `canCancel(booking, now)` returns `true` when the booking's status is `confirmed` and its event has not started (`now < event.starts_at`) (D-10). | `fe-unit: canCancel › confirmed and upcoming can be cancelled` |
+| UI-82 | `canCancel(booking, now)` returns `false` when the booking's event has started (`now >= event.starts_at`), whatever the booking's status (D-10). | `fe-unit: canCancel › started event cannot be cancelled` |
+| UI-83 | `canCancel(booking, now)` returns `false` when the booking's status is `cancelled`. | `fe-unit: canCancel › cancelled booking cannot be cancelled again` |
 
 ### Session
 
