@@ -1,4 +1,5 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { App } from './App'
 import { SESSION_TOKEN_KEY } from './auth/session'
@@ -126,6 +127,43 @@ describe('App', () => {
       renderAppAt('/admin')
 
       expect(heading('Log in')).not.toBeNull()
+    } finally {
+      restoreFetch()
+    }
+  })
+
+  it('UI-263 the skip link is the first tab stop and targets main', async () => {
+    stubFetch().mockImplementation(() => Promise.resolve(jsonResponse(200, [])))
+
+    try {
+      signIn('admin')
+      for (const path of ['/', '/bookings', '/admin']) {
+        renderAppAt(path)
+
+        await userEvent.tab()
+
+        const link = document.activeElement
+        expect(link?.textContent, `first tab stop on ${path}`).toBe('Skip to content')
+        const main = screen.getByRole('main')
+        expect(link).toHaveAttribute('href', `#${main.id}`)
+        expect(main.id).not.toBe('')
+        expect(main).toHaveAttribute('tabindex', '-1')
+        cleanup()
+      }
+    } finally {
+      restoreFetch()
+    }
+  })
+
+  it('UI-264 a signed-in user on /login is sent to /', () => {
+    signIn()
+    stubFetch().mockImplementation(() => Promise.resolve(jsonResponse(200, [])))
+
+    try {
+      renderAppAt('/login')
+
+      expect(heading('Log in')).toBeNull()
+      expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeNull()
     } finally {
       restoreFetch()
     }
