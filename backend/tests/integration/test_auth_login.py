@@ -2,6 +2,8 @@ import base64
 import json
 from datetime import timedelta
 
+import pytest
+
 from app.clock import FixedClock
 
 EMAIL = "ada@example.com"
@@ -68,3 +70,40 @@ def test_AUTH_11_unknown_email_gives_same_error_as_wrong_password(client):
         wrong_password.json(),
     )
     assert unknown_email.status_code == 401
+
+
+@pytest.mark.parametrize(
+    "too_long",
+    [
+        pytest.param("a" * 73, id="73_ascii_chars_73_bytes"),
+        pytest.param("€" * 25, id="25_euro_signs_75_bytes"),
+    ],
+)
+def test_AUTH_10_password_longer_than_72_bytes_gets_the_wrong_password_response(
+    client_showing_500s, too_long
+):
+    register_and_login(client_showing_500s)
+    wrong_password = login(client_showing_500s, EMAIL, "wrong-password")
+
+    response = login(client_showing_500s, EMAIL, too_long)
+
+    assert (response.status_code, response.json()) == (401, wrong_password.json())
+    assert response.json()["error"]["code"] == "INVALID_CREDENTIALS"
+
+
+def test_AUTH_10_a_72_byte_password_logs_in_but_one_more_byte_does_not(client_showing_500s):
+    password = "€" * 24  # exactly 72 bytes in UTF-8 (D-50)
+    registered = client_showing_500s.post(
+        "/api/auth/register", json={"email": EMAIL, "password": password}
+    )
+    assert registered.status_code == 201
+
+    exact = login(client_showing_500s, EMAIL, password)
+    # bcrypt would silently ignore the extra byte, so this must be refused, not accepted.
+    one_byte_more = login(client_showing_500s, EMAIL, password + "x")
+
+    assert exact.status_code == 200
+    assert (one_byte_more.status_code, one_byte_more.json()["error"]["code"]) == (
+        401,
+        "INVALID_CREDENTIALS",
+    )
