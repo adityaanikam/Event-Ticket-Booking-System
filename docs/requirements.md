@@ -354,6 +354,9 @@ Conventions:
 | UI-143 | `signIn` after an expiry resets `sessionExpired` to `false`. | `fe: SessionProvider › signIn after expiry clears sessionExpired` |
 | UI-144 | `useSession()` called outside a `SessionProvider` throws an `Error` whose message names `SessionProvider`. | `fe: useSession › outside a SessionProvider throws` |
 | UI-145 | After `SessionProvider` unmounts, a `401` with code `UNAUTHORIZED` from `request()` no longer clears the stored token; the provider puts a no-op unauthorized handler back on unmount. | `fe: SessionProvider › after unmount a 401 no longer clears the token` |
+| UI-146 | `ProtectedRoute` renders its child routes when the user is signed in. | `fe: ProtectedRoute › signed-in user sees the protected page` |
+| UI-147 | When the user signs out while a protected page is shown, `ProtectedRoute` sends them to login (UI-07, UI-140). | `fe: ProtectedRoute › signOut on a protected page goes to login` |
+| UI-148 | When a `401` with code `UNAUTHORIZED` from `request()` ends the session while a protected page is shown, `ProtectedRoute` sends the user to login (UI-09, UI-68, UI-141). | `fe: ProtectedRoute › 401 UNAUTHORIZED on a protected page goes to login` |
 
 ### Error messages
 
