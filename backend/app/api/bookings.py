@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, status
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StrictInt
 from sqlalchemy.orm import Session
 
+from app.api.query_params import only_query_parameters
 from app.api.security import get_current_user
 from app.clock import Clock
 from app.dependencies import get_clock, get_session
@@ -91,7 +92,11 @@ def book(
     return BookingResponse.of(booking)
 
 
-@router.get("/bookings/me", response_model=list[MyBookingResponse])
+@router.get(
+    "/bookings/me",
+    response_model=list[MyBookingResponse],
+    dependencies=[Depends(only_query_parameters())],
+)
 def my_bookings(
     user: Annotated[User, Depends(get_current_user)],
     session: Annotated[Session, Depends(get_session)],

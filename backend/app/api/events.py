@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import fields
 from decimal import Decimal
 from typing import Annotated
 
@@ -14,6 +15,7 @@ from pydantic import (
 )
 from sqlalchemy.orm import Session
 
+from app.api.query_params import only_query_parameters
 from app.api.security import get_current_user, require_admin
 from app.clock import Clock
 from app.dependencies import get_clock, get_session
@@ -148,7 +150,11 @@ def add_seats_to_event(
     return EventResponse.of(add_seats(session, clock, event_id, request.seats))
 
 
-@router.get("", response_model=list[EventResponse])
+@router.get(
+    "",
+    response_model=list[EventResponse],
+    dependencies=[Depends(only_query_parameters())],
+)
 def list_upcoming(
     _user: Annotated[User, Depends(get_current_user)],  # D-09: a valid token is required
     session: Annotated[Session, Depends(get_session)],
@@ -157,7 +163,11 @@ def list_upcoming(
     return [EventResponse.of(event) for event in list_upcoming_events(session, clock)]
 
 
-@router.get("/search", response_model=list[EventResponse])
+@router.get(
+    "/search",
+    response_model=list[EventResponse],
+    dependencies=[Depends(only_query_parameters(*(f.name for f in fields(EventFilters))))],
+)
 def search(
     _user: Annotated[User, Depends(get_current_user)],  # D-09: a valid token is required
     session: Annotated[Session, Depends(get_session)],
