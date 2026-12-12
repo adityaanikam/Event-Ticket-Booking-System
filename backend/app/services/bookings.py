@@ -69,14 +69,18 @@ def cancel_my_booking(
     """Mark the booking cancelled, check the event, return the seats: one transaction (D-36)."""
     now = clock.now()
     bookings = BookingRepository(session)
-    booking = bookings.mark_cancelled(booking_id, user_id, now)
-    if booking is None:
-        _raise_why_booking_was_not_cancelled(bookings, booking_id, user_id)
-    events = EventRepository(session)
-    event = existing_event(events, booking.event_id)
-    # The UPDATE only matched a confirmed booking, so that is the status the rule checks.
-    cancellation = cancel_booking(BOOKING_CONFIRMED, booking.tickets, event.starts_at, now)
-    events.return_seats(event.id, cancellation.seats_returned)
+    try:
+        booking = bookings.mark_cancelled(booking_id, user_id, now)
+        if booking is None:
+            _raise_why_booking_was_not_cancelled(bookings, booking_id, user_id)
+        events = EventRepository(session)
+        event = existing_event(events, booking.event_id)
+        # The UPDATE only matched a confirmed booking, so that is the status the rule checks.
+        cancellation = cancel_booking(BOOKING_CONFIRMED, booking.tickets, event.starts_at, now)
+        events.return_seats(event.id, cancellation.seats_returned)
+    except Exception:
+        session.rollback()  # a rule failed after the status UPDATE: undo it as well
+        raise
     session.commit()
     return booking
 
