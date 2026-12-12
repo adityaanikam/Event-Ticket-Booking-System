@@ -578,6 +578,7 @@ Both start from buttons on the event's row and use a `Dialog`. These rows add de
 | UI-257 | After a success the `Dialog` closes and the list is loaded again (D-45). Before that reload answers, the row already shows the `seats_available` of the add-seats response, and a deleted event's row is already gone. A late success does not close a `Dialog` opened since. | `fe: AdminEventsPage › updates the list after add seats and delete` |
 | UI-258 | A failed add-seats or delete keeps its `Dialog` open with `messageForError` of the failure in a `role="alert"` element, and loads the list again, as a failed cancel does (UI-35, D-45). For `EVENT_HAS_BOOKINGS` that is the server's "The event has bookings and cannot be deleted." | `fe: AdminEventsPage › shows a failed add seats or delete` |
 | UI-259 | While an add-seats or delete request for an event is in flight, its submit button is disabled, also after the `Dialog` is closed and opened again, so seats are not added twice (UI-46, UI-227). | `fe: AdminEventsPage › sends one request while one is in flight` |
+| UI-260 | Closing an "Add seats" or "Delete event" `Dialog` clears its failure message, so opening it again does not show an old one. | `fe: AdminEventsPage › closing a dialog clears its failure message` |
 
 ### Accessibility
 
