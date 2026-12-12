@@ -353,6 +353,7 @@ Conventions:
 | UI-142 | A `401` with code `INVALID_CREDENTIALS` from `request()` leaves the session unchanged (UI-114). | `fe: SessionProvider › 401 INVALID_CREDENTIALS leaves the session alone` |
 | UI-143 | `signIn` after an expiry resets `sessionExpired` to `false`. | `fe: SessionProvider › signIn after expiry clears sessionExpired` |
 | UI-144 | `useSession()` called outside a `SessionProvider` throws an `Error` whose message names `SessionProvider`. | `fe: useSession › outside a SessionProvider throws` |
+| UI-145 | After `SessionProvider` unmounts, a `401` with code `UNAUTHORIZED` from `request()` no longer clears the stored token; the provider puts a no-op unauthorized handler back on unmount. | `fe: SessionProvider › after unmount a 401 no longer clears the token` |
 
 ### Error messages
 
