@@ -334,6 +334,14 @@ Conventions:
 | UI-103 | `isTokenExpired(token, now)` returns `false` when the `exp` claim (seconds since the epoch) is after `now`. | `fe-unit: isTokenExpired › future exp is not expired` |
 | UI-104 | `isTokenExpired(token, now)` returns `true` when the `exp` claim is at or before `now` (same rule as the server, AUTH-14). | `fe-unit: isTokenExpired › exp at or before now is expired` |
 | UI-105 | `isTokenExpired(token, now)` returns `true` when the token is malformed or has no `exp` claim (fail closed). | `fe-unit: isTokenExpired › malformed or missing exp is expired` |
+| UI-126 | `getToken()` returns `null` when no token is stored. | `fe-unit: session › getToken is null when nothing is stored` |
+| UI-127 | `setToken(token)` stores the token in `sessionStorage` under one exported key and never writes to `localStorage` (D-55, UI-05). | `fe-unit: session › setToken stores in sessionStorage only` |
+| UI-128 | `getToken()` returns the stored token while it has not expired (UI-103). | `fe-unit: session › getToken returns an unexpired token` |
+| UI-129 | `getToken()` returns `null` and removes the stored token when it has expired (UI-104, D-55). | `fe-unit: session › expired token is null and removed` |
+| UI-130 | `getToken()` returns `null` and removes the stored value when it is malformed (fail closed, UI-105). | `fe-unit: session › malformed token is null and removed` |
+| UI-131 | `clearSession()` removes the stored token (UI-07). | `fe-unit: session › clearSession removes the token` |
+| UI-132 | `getRole()` returns `roleFromToken` of the current token, and `null` when there is no valid token: none stored, expired or malformed (UI-99, UI-100). | `fe-unit: session › getRole follows the current token` |
+| UI-133 | Calling `setToken` twice keeps only the last token. | `fe-unit: session › setToken replaces the previous token` |
 
 ### Error messages
 
