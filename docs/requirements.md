@@ -427,6 +427,20 @@ Conventions:
 | UI-195 | `EventFilters` has a search box labelled "Search events" for the event name. Typing calls nothing; submitting with Enter or the "Search" button calls `onSearch` once with `name` trimmed (D-46). | `fe: EventFilters › searches by name only on submit` |
 | UI-196 | A filter left empty or holding only spaces is not included in what `onSearch` receives. | `fe: EventFilters › leaves empty filters out` |
 | UI-197 | The date fields are grouped under a label that says they are UTC days (D-16, D-59). | `fe: EventFilters › says the date filters are UTC days` |
+| UI-198 | Submitting `EventFilters` does not reload the page: the form's default submission is prevented. | `fe: EventFilters › does not reload the page on submit` |
+| UI-199 | Every filter `onSearch` receives is trimmed, not only `name` (UI-195). | `fe: EventFilters › trims every filter` |
+| UI-200 | "From" and "To" are date inputs, so they report `YYYY-MM-DD` (D-16); "Minimum price" and "Maximum price" are number inputs. | `fe: EventFilters › uses date and number inputs` |
+
+### Dashboard search wiring
+
+`DashboardPage` shows `Hero`, `EventFilters` and one `EventCard` per result (UI-10, UI-11). It calls the search API through `request()` with the stored token. A search runs when the form is submitted, not while typing (D-46, UI-195). Dates are sent as entered, as UTC days (D-59).
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-201 | When `DashboardPage` opens it sends one `GET /api/events/search` with no query string and the bearer token, which returns the upcoming events (EVT-37). | `fe: DashboardPage › loads upcoming events on open` |
+| UI-202 | A filter submit sends `GET /api/events/search` with the filters from `EventFilters` as URL-encoded query parameters of the same names, and the results replace the cards. "Retry" (UI-11) repeats the last search with the same filters. | `fe: DashboardPage › searches with the submitted filters` |
+| UI-203 | A response to an earlier search that arrives after a later search was started is ignored. | `fe: DashboardPage › ignores a late response from an older search` |
+| UI-204 | A signed-in user who opens `/` sees the `Header` and the `DashboardPage`. | `fe: App › signed-in user sees the events on /` |
 
 ### Error messages
 
