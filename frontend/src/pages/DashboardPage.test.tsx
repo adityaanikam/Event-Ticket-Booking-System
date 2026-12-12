@@ -366,3 +366,78 @@ describe('DashboardPage', () => {
     expect(screen.queryByText('No upcoming events')).toBeNull()
   })
 })
+
+describe('DashboardPage booking', () => {
+  const booked = { id: 'bk-123', tickets: 1, total_price: '1500.00' }
+
+  function seats(count: number): Response {
+    return jsonResponse(200, [{ ...anEvent('Jazz'), seats_available: count }, anEvent('Rock')])
+  }
+
+  async function openDrawer(user: ReturnType<typeof userEvent.setup>, card: number) {
+    await waitFor(() => {
+      expect(screen.queryAllByRole('article')).toHaveLength(2)
+    })
+    const article = screen.getAllByRole('article')[card] as HTMLElement
+    const book = within(article).queryByRole('button', { name: 'Book' })
+    expect(book, 'Book button').not.toBeNull()
+    await user.click(book as HTMLElement)
+  }
+
+  it('UI-228 opens the drawer for the event whose Book was clicked', async () => {
+    fetchMock.mockResolvedValue(seats(5))
+    const user = userEvent.setup()
+    render(<DashboardPage />)
+
+    await openDrawer(user, 1)
+
+    const dialog = screen.getByRole('dialog', { name: 'Book tickets' })
+    expect(within(dialog).queryByText('Rock')).not.toBeNull()
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(eventNames()).toStrictEqual(['Jazz', 'Rock'])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('UI-229 refreshes the seats after a booking without closing the drawer', async () => {
+    const refresh = pendingResponse()
+    fetchMock
+      .mockResolvedValueOnce(seats(5))
+      .mockResolvedValueOnce(jsonResponse(201, booked))
+      .mockReturnValueOnce(refresh.promise)
+    const user = userEvent.setup()
+    render(<DashboardPage />)
+    await openDrawer(user, 0)
+
+    await user.click(screen.getByRole('button', { name: 'Confirm' }))
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(3)
+    })
+    expect(requestedUrl(fetchMock, 2).href).toBe(requestedUrl(fetchMock, 0).href)
+    expect(screen.queryByText('Loading events…')).toBeNull()
+    await act(async () => {
+      refresh.resolve(seats(4))
+      await new Promise((done) => setTimeout(done, 0))
+    })
+    expect(screen.queryByText('Only 4 left')).not.toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Booking confirmed' })).not.toBeNull()
+  })
+
+  it('UI-227 cannot book an event twice by opening another in between', async () => {
+    fetchMock.mockResolvedValueOnce(seats(5)).mockReturnValue(pendingResponse().promise)
+    const user = userEvent.setup()
+    render(<DashboardPage />)
+    await openDrawer(user, 0)
+    await user.click(screen.getByRole('button', { name: 'Confirm' }))
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+
+    await openDrawer(user, 1)
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await openDrawer(user, 0)
+
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+})

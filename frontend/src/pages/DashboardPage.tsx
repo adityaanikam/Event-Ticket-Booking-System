@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ApiRequestError, request } from '../api/client'
 import { getToken } from '../auth/session'
+import { BookingDialog } from '../components/BookingDialog'
 import { EventCard, type EventCardEvent } from '../components/EventCard'
 import { EventFilters, type SearchFilters } from '../components/EventFilters'
 import { formStyles } from '../components/formStyles'
@@ -26,6 +27,8 @@ function searchPath(filters: SearchFilters): string {
 function useEventSearch() {
   const [search, setSearch] = useState<Search>({ filters: {} })
   const [outcome, setOutcome] = useState<Outcome | null>(null)
+  // Bumped to send the same search again while its current results stay on screen (UI-229).
+  const [refreshes, setRefreshes] = useState(0)
 
   useEffect(() => {
     let superseded = false
@@ -47,7 +50,7 @@ function useEventSearch() {
     return () => {
       superseded = true
     }
-  }, [search])
+  }, [search, refreshes])
 
   return {
     // null while the latest search has no answer yet.
@@ -58,10 +61,37 @@ function useEventSearch() {
     retry: () => {
       setSearch({ filters: search.filters })
     },
+    refresh: () => {
+      setRefreshes((count) => count + 1)
+    },
   }
 }
 
-function SearchResults({ outcome, onRetry }: { outcome: Outcome | null; onRetry: () => void }) {
+// One dialog for each event opened so far, all kept mounted, so a booking in flight is not forgotten (UI-227).
+function useBookingDialogs() {
+  const [opened, setOpened] = useState<FoundEvent[]>([])
+  const [openId, setOpenId] = useState<string | null>(null)
+
+  return {
+    opened,
+    openId,
+    open: (event: FoundEvent) => {
+      setOpened((events) => [...events.filter(({ id }) => id !== event.id), event])
+      setOpenId(event.id)
+    },
+    close: () => {
+      setOpenId(null)
+    },
+  }
+}
+
+type SearchResultsProps = {
+  outcome: Outcome | null
+  onRetry: () => void
+  onBook: (event: FoundEvent) => void
+}
+
+function SearchResults({ outcome, onRetry, onBook }: SearchResultsProps) {
   // One element for both, so a screen reader hears its text change to the empty result.
   if (outcome === null || ('events' in outcome && outcome.events.length === 0)) {
     return (
@@ -84,7 +114,13 @@ function SearchResults({ outcome, onRetry }: { outcome: Outcome | null; onRetry:
     <ul className="flex flex-col gap-4">
       {outcome.events.map((event) => (
         <li key={event.id}>
-          <EventCard event={event} now={outcome.receivedAt} />
+          <EventCard
+            event={event}
+            now={outcome.receivedAt}
+            onBook={() => {
+              onBook(event)
+            }}
+          />
         </li>
       ))}
     </ul>
@@ -92,15 +128,27 @@ function SearchResults({ outcome, onRetry }: { outcome: Outcome | null; onRetry:
 }
 
 export function DashboardPage() {
-  const { outcome, searchFor, retry } = useEventSearch()
+  const { outcome, searchFor, retry, refresh } = useEventSearch()
+  const dialogs = useBookingDialogs()
+  const found = outcome !== null && 'events' in outcome ? outcome.events : []
 
   return (
     <main>
       <Hero />
       <EventFilters onSearch={searchFor} pending={outcome === null} />
       <div className="mx-auto w-full max-w-3xl px-4 py-6">
-        <SearchResults outcome={outcome} onRetry={retry} />
+        <SearchResults outcome={outcome} onRetry={retry} onBook={dialogs.open} />
       </div>
+      {dialogs.opened.map((opened) => (
+        <BookingDialog
+          key={opened.id}
+          // The latest seat count; the copy taken on opening if a search no longer lists the event.
+          event={found.find(({ id }) => id === opened.id) ?? opened}
+          open={dialogs.openId === opened.id}
+          onClose={dialogs.close}
+          onRefresh={refresh}
+        />
+      ))}
     </main>
   )
 }

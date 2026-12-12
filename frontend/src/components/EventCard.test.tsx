@@ -90,3 +90,32 @@ describe('EventCard', () => {
     expect(screen.queryByText('Only 5 left')).toBeNull()
   })
 })
+
+describe('EventCard booking', () => {
+  const event: EventCardEvent = {
+    name: 'Monsoon Jazz Night',
+    venue: 'Prithvi Theatre',
+    category: 'Music',
+    starts_at: STARTS_AT,
+    ticket_price: '1500.00',
+    seats_available: 5,
+  }
+
+  it('UI-16 disables Book, saying why, when sold out or started', () => {
+    const { rerender } = render(<EventCard event={{ ...event, seats_available: 0 }} now={NOW} />)
+    expect(screen.queryByRole('button', { name: 'Sold out' })).toBeDisabled()
+
+    rerender(<EventCard event={event} now={AFTER_START} />)
+    expect(screen.queryByRole('button', { name: 'Started' })).toBeDisabled()
+  })
+
+  it('UI-16 UI-228 offers an enabled Book button for a bookable event', () => {
+    const onBook = vi.fn()
+    render(<EventCard event={event} now={NOW} onBook={onBook} />)
+
+    const book = screen.queryByRole('button', { name: 'Book' })
+    expect(book).toBeEnabled()
+    book?.click()
+    expect(onBook).toHaveBeenCalledTimes(1)
+  })
+})
