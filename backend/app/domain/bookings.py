@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 
 from app.domain.errors import InsufficientSeatsError, InvalidTicketCountError
@@ -23,3 +25,14 @@ def ensure_enough_seats(tickets: int, seats_available: int) -> None:
 def total_price(unit_price: Decimal, tickets: int) -> Decimal:
     """D-38: exact Decimal arithmetic; the result keeps the unit price's two decimal places."""
     return unit_price * tickets
+
+
+@dataclass(frozen=True)
+class Cancellation:
+    status: str
+    cancelled_at: datetime | None
+    seats_returned: int
+
+
+def cancel_booking(status: str, tickets: int, starts_at: datetime, now: datetime) -> Cancellation:
+    return Cancellation(status=status, cancelled_at=None, seats_returned=0)  # RED stub
