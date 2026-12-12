@@ -231,6 +231,11 @@ Conventions:
 | UI-111 | `validateRegistration` gives the password error "That password is too long (72 bytes at most)." when the password is over 72 bytes in UTF-8, so a multi-byte character counts more than once (D-50). | `fe-unit: validateRegistration › password over 72 bytes` |
 | UI-112 | `validateLogin(email, password)` gives the email error "Enter your email." when the email is empty or only whitespace, and the password error "Enter your password." when the password is empty. | `fe-unit: validateLogin › empty fields` |
 | UI-113 | `validateLogin` returns `{ ok: true }` for any non-empty email and password, with no format, length or byte checks, so the UI reveals no rules at login (AUTH-11, D-50). | `fe-unit: validateLogin › accepts any non-empty input` |
+| UI-150 | The login page shows a labelled Email field, a labelled Password field of type `password`, a "Log in" button and a link to the register page. | `fe: LoginPage › renders labelled fields, button and register link` |
+| UI-151 | Submitting the login form with both fields empty shows the `validateLogin` messages for email and password and sends no request (UI-112). | `fe: LoginPage › empty submit shows both messages and sends nothing` |
+| UI-152 | An email of only spaces counts as empty on the login form: the email message is shown and no request is sent (UI-112). | `fe: LoginPage › whitespace email counts as empty` |
+| UI-153 | A password of only spaces is not trimmed on the login form, so no password message is shown for it (UI-112, UI-113). | `fe: LoginPage › whitespace password is not trimmed` |
+| UI-154 | On the login form, a field with an error has `aria-invalid="true"` and an `aria-describedby` pointing at the id of its message; a field without an error has neither attribute. | `fe: LoginPage › field errors are associated with their fields` |
 
 ### Dashboard, search and booking
 
