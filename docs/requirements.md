@@ -401,6 +401,21 @@ Conventions:
 | UI-183 | `App` serves the login page at `/login` and the register page at `/register`, both inside one session provider. | `fe: App › serves the login and register pages` |
 | UI-184 | A signed-out visitor who opens `/` is sent to the login page (UI-08). | `fe: App › signed-out visitor to / lands on login` |
 | UI-185 | A signed-in user who opens `/` stays there and sees the `Header`. The events list itself comes in a later slice. | `fe: App › signed-in user sees the header` |
+| UI-186 | The running app serves `App` at every path, so opening a page such as `/register` directly shows that page. | `fe: main › opening /register directly shows the register page` |
+
+### Ticket card
+
+`EventCard` draws one event as a ticket: a date column, a middle text block and a right-hand stub. `now` is passed in; the card never reads the clock. The Book button (UI-16) is not part of this slice.
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-187 | The date column shows the event's start date and time in the browser's local time zone, in a `<time>` element whose `dateTime` is `starts_at`. It comes from `formatEventDate` (UI-22), which gives day, short month, year and 24-hour time, e.g. `1`, `Jan`, `2027`, `01:30` (D-41, D-59). | `fe: EventCard › shows the local date and time` |
+| UI-188 | The middle block shows the event name as a heading, then the venue and the category. | `fe: EventCard › shows name, venue and category` |
+| UI-189 | The stub shows the ticket price as INR through `formatINR`, so the currency symbol comes from the single constant (`"1500.00"` → `"₹1,500.00"`) (D-57, D-58). | `fe: EventCard › shows the price in INR` |
+| UI-190 | For an event that has not started and has from `1` to `9` seats, the stub says `"Only N left"` in text. The card has no seat bar (no `progressbar` or `meter`) (D-60). | `fe: EventCard › low stock is said in text, with no seat bar` |
+| UI-191 | The stub says `"Sold out"` in text when an upcoming event has no seats, and `"Started"` once the event has started, whatever the seat count, so status is never shown by colour alone (D-10, UI-78). | `fe: EventCard › says Sold out and Started in text` |
+| UI-192 | A dashed perforation with two notches separates the stub from the rest of the card. It is decoration and is hidden from screen readers. | Manual check at 375px, 768px and 1280px |
+| UI-193 | For an event that has not started and has `10` or more seats, the stub says `"N seats left"` (D-60). | `fe: EventCard › shows the seat count at 10 seats or more` |
 
 ### Error messages
 
