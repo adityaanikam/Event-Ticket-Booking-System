@@ -10,6 +10,7 @@ from app.domain.bookings import (
     total_price,
 )
 from app.domain.errors import (
+    BookingAlreadyCancelledError,
     EventAlreadyStartedError,
     InsufficientSeatsError,
     InvalidTicketCountError,
@@ -101,3 +102,8 @@ def test_CAN_03_cancellation_returns_the_booked_tickets():
     cancellation = cancel_booking("confirmed", 3, STARTS_AT, now=ONE_SECOND_BEFORE_START)
 
     assert cancellation.seats_returned == 3
+
+
+def test_CAN_07_cancelling_an_already_cancelled_booking_is_rejected():
+    with pytest.raises(BookingAlreadyCancelledError):
+        cancel_booking("cancelled", 3, STARTS_AT, now=ONE_SECOND_BEFORE_START)
