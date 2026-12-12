@@ -7,6 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.clock import FixedClock
+from tests.integration.event_text_limits import FIELDS, MAX_LENGTHS, text_of_length
 
 STARTS_AT = datetime(2026, 7, 1, 18, 30, tzinfo=UTC)  # a month after the test clock's now
 
@@ -178,3 +179,34 @@ def test_EVT_06_blank_required_text_field_is_rejected(
     response = create_event(client_showing_500s, admin_headers, **{field: blank})
 
     assert_rejected_and_nothing_stored(response, db)
+
+
+@pytest.mark.parametrize("field", FIELDS)
+def test_EVT_14_text_field_at_max_length_is_accepted(client_showing_500s, admin_headers, field):
+    at_max = text_of_length(field, MAX_LENGTHS[field])
+
+    response = create_event(client_showing_500s, admin_headers, **{field: at_max})
+
+    assert (response.status_code, response.json().get(field)) == (201, at_max)
+
+
+@pytest.mark.parametrize("field", FIELDS)
+def test_EVT_14_overlong_text_fields_are_rejected(
+    client_showing_500s, admin_headers, db: Session, field
+):
+    too_long = text_of_length(field, MAX_LENGTHS[field] + 1)
+
+    response = create_event(client_showing_500s, admin_headers, **{field: too_long})
+
+    assert_rejected_and_nothing_stored(response, db)
+
+
+@pytest.mark.parametrize("field", FIELDS)
+def test_EVT_14_max_length_value_with_surrounding_spaces_is_trimmed_and_accepted(
+    client_showing_500s, admin_headers, field
+):
+    at_max = text_of_length(field, MAX_LENGTHS[field])
+
+    response = create_event(client_showing_500s, admin_headers, **{field: f"  {at_max}  "})
+
+    assert (response.status_code, response.json().get(field)) == (201, at_max)

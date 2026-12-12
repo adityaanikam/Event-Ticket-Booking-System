@@ -6,6 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.clock import FixedClock
+from tests.integration.event_text_limits import FIELDS, MAX_LENGTHS, text_of_length
 
 
 @pytest.fixture
@@ -246,3 +247,48 @@ def test_EVT_54_update_rejects_blank_text_field_like_create(
 
     assert (response.status_code, error_code(response)) == (422, "VALIDATION_ERROR")
     assert stored_row(db, event["id"]) == before
+
+
+@pytest.mark.parametrize("field", FIELDS)
+def test_EVT_54_update_text_field_at_max_length_is_accepted(
+    client_showing_500s, admin_headers, create_event, original, clock, field
+):
+    event = create_event(original)
+    at_max = text_of_length(field, MAX_LENGTHS[field])
+
+    response = update(
+        client_showing_500s, admin_headers, event["id"], {**replacement(clock), field: at_max}
+    )
+
+    assert (response.status_code, response.json().get(field)) == (200, at_max)
+
+
+@pytest.mark.parametrize("field", FIELDS)
+def test_EVT_54_update_rejects_overlong_text_field_like_create(
+    client_showing_500s, admin_headers, create_event, original, clock, db, field
+):
+    event = create_event(original)
+    before = stored_row(db, event["id"])
+    too_long = text_of_length(field, MAX_LENGTHS[field] + 1)
+
+    response = update(
+        client_showing_500s, admin_headers, event["id"], {**replacement(clock), field: too_long}
+    )
+
+    assert (response.status_code, error_code(response)) == (422, "VALIDATION_ERROR")
+    assert stored_row(db, event["id"]) == before
+
+
+@pytest.mark.parametrize("field", FIELDS)
+def test_EVT_54_update_trims_max_length_value_with_surrounding_spaces(
+    client_showing_500s, admin_headers, create_event, original, clock, field
+):
+    event = create_event(original)
+    at_max = text_of_length(field, MAX_LENGTHS[field])
+    padded = f"  {at_max}  "
+
+    response = update(
+        client_showing_500s, admin_headers, event["id"], {**replacement(clock), field: padded}
+    )
+
+    assert (response.status_code, response.json().get(field)) == (200, at_max)
