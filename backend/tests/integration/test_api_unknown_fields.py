@@ -109,3 +109,11 @@ def test_API_06_unknown_query_parameters_are_rejected(client, user_headers, path
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+@pytest.mark.parametrize("path", ["/api/events", "/api/events/search", "/api/bookings/me"])
+def test_AUTH_12_missing_token_wins_over_unknown_query_parameter(client, path):
+    response = client.get(path, params={"colour": "red"})
+
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "UNAUTHORIZED"
