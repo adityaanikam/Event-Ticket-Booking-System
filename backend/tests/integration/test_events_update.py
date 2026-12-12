@@ -224,3 +224,25 @@ def test_EVT_55_update_requires_full_replacement(
     assert response.status_code == 422
     assert error_code(response) == "VALIDATION_ERROR"
     assert listed(client, admin_headers)[event["id"]] == event
+
+
+BLANK_TEXT_CASES = [
+    pytest.param(field, blank, id=f"{field}-{label}")
+    for field in ("event_code", "name", "venue", "category")
+    for label, blank in (("empty", ""), ("spaces", "   "))
+]
+
+
+@pytest.mark.parametrize(("field", "blank"), BLANK_TEXT_CASES)
+def test_EVT_54_update_rejects_blank_text_field_like_create(
+    client_showing_500s, admin_headers, create_event, original, clock, db, field, blank
+):
+    event = create_event(original)
+    before = stored_row(db, event["id"])
+
+    response = update(
+        client_showing_500s, admin_headers, event["id"], {**replacement(clock), field: blank}
+    )
+
+    assert (response.status_code, error_code(response)) == (422, "VALIDATION_ERROR")
+    assert stored_row(db, event["id"]) == before

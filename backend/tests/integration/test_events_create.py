@@ -162,3 +162,19 @@ def test_AUTH_12_create_without_token_is_rejected(client, db: Session):
 
     assert error_of(response) == (401, "UNAUTHORIZED")
     assert stored_events(db) == []
+
+
+BLANK_TEXT_CASES = [
+    pytest.param(field, blank, id=f"{field}-{label}")
+    for field in ("event_code", "name", "venue", "category")
+    for label, blank in (("empty", ""), ("spaces", "   "))
+]
+
+
+@pytest.mark.parametrize(("field", "blank"), BLANK_TEXT_CASES)
+def test_EVT_06_blank_required_text_field_is_rejected(
+    client_showing_500s, admin_headers, db: Session, field, blank
+):
+    response = create_event(client_showing_500s, admin_headers, **{field: blank})
+
+    assert_rejected_and_nothing_stored(response, db)
