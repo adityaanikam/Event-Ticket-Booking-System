@@ -236,6 +236,8 @@ Conventions:
 | UI-152 | An email of only spaces counts as empty on the login form: the email message is shown and no request is sent (UI-112). | `fe: LoginPage › whitespace email counts as empty` |
 | UI-153 | A password of only spaces is not trimmed on the login form, so no password message is shown for it (UI-112, UI-113). | `fe: LoginPage › whitespace password is not trimmed` |
 | UI-154 | On the login form, a field with an error has `aria-invalid="true"` and an `aria-describedby` pointing at the id of its message; a field without an error has neither attribute. | `fe: LoginPage › field errors are associated with their fields` |
+| UI-155 | A valid login submit sends one `POST /api/auth/login` through `request()` with the email trimmed and the password exactly as typed, surrounding spaces included. | `fe: LoginPage › sends trimmed email and untouched password` |
+| UI-156 | While the login request is pending, the "Log in" button is disabled, and a second click or Enter sends no second request. | `fe: LoginPage › duplicate submit sends one request` |
 
 ### Dashboard, search and booking
 
