@@ -1,3 +1,5 @@
+import { hasStarted } from './started'
+
 export const LOW_STOCK_THRESHOLD = 10
 
 export type TicketState = 'started' | 'sold_out' | 'low_stock' | 'available'
@@ -8,7 +10,7 @@ export type TicketStateEvent = {
 }
 
 export function ticketState(event: TicketStateEvent, now: Date): TicketState {
-  if (now.getTime() >= new Date(event.starts_at).getTime()) {
+  if (hasStarted(event.starts_at, now)) {
     return 'started'
   }
   if (event.seats_available === 0) {
