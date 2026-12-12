@@ -34,6 +34,8 @@ from app.services.events import (
 
 router = APIRouter(prefix="/events")
 
+CENT = Decimal("0.01")
+
 
 def trimmed_text(max_length: int):
     """Required text, trimmed first, then 1..max_length characters (EVT-06, EVT-14, D-54).
@@ -101,7 +103,8 @@ class EventResponse(BaseModel):
             venue=event.venue,
             category=event.category,
             starts_at=event.starts_at,
-            ticket_price=event.ticket_price,
+            # API-03: always two decimals ("10" -> "10.00"), even before the row is re-read.
+            ticket_price=event.ticket_price.quantize(CENT),
             seats_available=event.seats_available,
         )
 
