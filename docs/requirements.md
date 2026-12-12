@@ -222,7 +222,7 @@ Conventions:
 | UI-06 | Failed login displays an invalid credentials message and stays on the login page. | `fe: LoginPage › shows invalid credentials message` |
 | UI-07 | Logout clears the stored token and redirects to login (D-43). | `fe: Header › logout clears session` |
 | UI-08 | Unauthenticated access to protected routes redirects to login. | `fe: ProtectedRoute › redirects anonymous user to login` |
-| UI-09 | A `401` response from the API clears the stored session and redirects to login. | `fe: api client › 401 clears session` |
+| UI-09 | A `401` response with code `UNAUTHORIZED` from the API clears the stored session and redirects to login. | `fe: api client › 401 clears session` |
 | UI-106 | `validateRegistration(email, password)` returns `{ ok: true }` for a well-formed email and a password of 8 or more characters and at most 72 UTF-8 bytes (D-02, D-50). | `fe-unit: validateRegistration › accepts valid input` |
 | UI-107 | `validateRegistration` gives the email error "Enter your email." when the email is empty or only whitespace (the backend trims it, AUTH-06). | `fe-unit: validateRegistration › empty email` |
 | UI-108 | `validateRegistration` gives the email error "Enter a valid email address." when the trimmed email does not have exactly one `@`, at least one character before it, and after it a dot with at least one character on each side. This shape check is deliberately looser than the backend's `EmailStr`; the server's `422` covers the rest (AUTH-06). | `fe-unit: validateRegistration › malformed email` |
@@ -324,7 +324,8 @@ Conventions:
 
 | ID | Requirement | Test |
 |----|-------------|------|
-| UI-68 | A `401` from any API call clears the token from `sessionStorage` and sends the user to login (D-55). | `fe: api client › any 401 logs the user out` |
+| UI-68 | A `401` with code `UNAUTHORIZED` from any API call clears the token from `sessionStorage` and sends the user to login (D-55). | `fe: api client › any 401 logs the user out` |
+| UI-114 | A `401` with code `INVALID_CREDENTIALS` (a failed login) does not call the unauthorized handler, so it does not clear the session or send the user to login. | `fe-api: request › 401 INVALID_CREDENTIALS does not call the unauthorized handler` |
 | UI-69 | Admin routes render only when the token's role is `admin`; anyone else is redirected away (D-04). | `fe: AdminRoute › only role admin gets in` |
 | UI-99 | `roleFromToken(token)` returns the token's `role` claim when it is `"admin"` or `"user"` (D-04). The browser never verifies the signature; the server enforces every rule (D-56). | `fe-unit: roleFromToken › returns admin or user` |
 | UI-100 | `roleFromToken(token)` returns `null` when the payload has no `role` claim or the role is neither `"admin"` nor `"user"`. | `fe-unit: roleFromToken › missing or unknown role is null` |
@@ -346,6 +347,24 @@ Conventions:
 | UI-87 | `messageForError` returns "Something went wrong. Please try again." when a code without its own message comes with no `message` or an empty one. | `fe-unit: messageForError › missing message falls back to generic text` |
 | UI-88 | `messageForError` returns "Can't reach the server. Check your connection and try again." for a network failure (no response at all). | `fe-unit: messageForError › network failure` |
 | UI-89 | `messageForError` returns "Something went wrong on our side. Please try again in a moment." for `INTERNAL_ERROR` and never the server's text (D-62). | `fe-unit: messageForError › internal error hides server text` |
+
+### API client
+
+`request(path, { method, body?, token? })` in `src/api/client.ts` is the only place that calls `fetch` (UI-50). Failures are thrown as `ApiRequestError`, carrying an `ApiFailure` and the HTTP status.
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-115 | `request` calls `fetch` once at `API_URL` + `path` with the given method. | `fe-api: request › calls fetch at API_URL + path with the method` |
+| UI-116 | `request` sends `body` as JSON with `Content-Type: application/json` only when a body is given; without one it sends no body and no `Content-Type`. | `fe-api: request › JSON body and Content-Type only when there is a body` |
+| UI-117 | `request` sends `Authorization: Bearer <token>` only when a token is given. | `fe-api: request › bearer token only when a token is given` |
+| UI-118 | A `2xx` response with a JSON body resolves to the parsed value. | `fe-api: request › 2xx returns the parsed JSON` |
+| UI-119 | A `204` response resolves to `undefined`. | `fe-api: request › 204 returns undefined` |
+| UI-120 | An error response with the body `{"error": {"code", "message"}}` throws `ApiRequestError` with `failure` `{ kind: 'api', code, message }` and the response's HTTP status. | `fe-api: request › error body becomes ApiRequestError with code, message and status` |
+| UI-121 | An error response whose body is not `{"error": {"code", "message"}}` throws `ApiRequestError` with `failure` `{ kind: 'api', code: 'UNKNOWN_ERROR' }`, no message, and the response's HTTP status. | `fe-api: request › unexpected error body becomes UNKNOWN_ERROR` |
+| UI-122 | A `2xx` response whose body is not valid JSON throws `ApiRequestError` with `failure` `{ kind: 'api', code: 'UNKNOWN_ERROR' }`, no message, and the response's HTTP status. | `fe-api: request › 2xx with invalid JSON becomes UNKNOWN_ERROR` |
+| UI-123 | When `fetch` itself rejects (no response), `request` throws `ApiRequestError` with `failure` `{ kind: 'network' }` and status `0`. | `fe-api: request › fetch rejection becomes a network failure` |
+| UI-124 | A `401` with code `UNAUTHORIZED` calls the handler set with `setUnauthorizedHandler` exactly once and still throws the `ApiRequestError` (UI-09, UI-68). | `fe-api: request › 401 UNAUTHORIZED calls the handler once and throws` |
+| UI-125 | Error statuses other than `401` (`403`, `404`, `405`, `409`, `422`, `500`) do not call the unauthorized handler. | `fe-api: request › other error statuses do not call the unauthorized handler` |
 
 ### Money
 

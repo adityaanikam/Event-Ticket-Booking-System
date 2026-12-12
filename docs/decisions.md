@@ -350,10 +350,11 @@ D-23 rejects disallowed fields; AUTH-08 says a role field on register is ignored
 - **Decision:** B (2026-12-12)
 
 ### D-55 Where is the token kept, and when is it cleared? (replaces D-06)
-- **A. `sessionStorage`; cleared on logout and on any `401` response.** The token is gone when the tab closes.
+- **A. `sessionStorage`; cleared on logout and on a `401` response with code `UNAUTHORIZED`.** The token is gone when the tab closes.
 - **B. `localStorage` (D-06).** The user stays logged in across tabs and restarts.
 - **Trade-off:** A limits how long a token lives in the browser and keeps the backend contract unchanged; B is more convenient but leaves the token behind until it expires. Neither protects against XSS; an httpOnly cookie would, but it changes the backend (D-06 B).
-- **Decision:** A — `sessionStorage`, cleared on logout and on any `401` (2026-12-12)
+- **Decision:** A — `sessionStorage`, cleared on logout and on a `401` with code `UNAUTHORIZED` (2026-12-12)
+- **Amended (2026-12-12):** originally "on any `401`". A failed login also returns `401`, with code `INVALID_CREDENTIALS`, and must not log the user out (UI-114), so only `UNAUTHORIZED` clears the token (UI-09, UI-68, UI-124).
 
 ### D-56 Who decides whether an event has started or has enough seats?
 - **A. The server. The UI pre-checks (disables buttons, limits the quantity) only to help the user, and always shows the server's `EVENT_ALREADY_STARTED` or `INSUFFICIENT_SEATS` when it comes back.**
