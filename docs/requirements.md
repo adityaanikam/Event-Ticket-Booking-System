@@ -251,6 +251,8 @@ Conventions:
 | UI-167 | On the register form, a field with an error has `aria-invalid="true"` and an `aria-describedby` pointing at the id of its message; a field without an error has neither attribute. | `fe: RegisterPage › field errors are associated with their fields` |
 | UI-168 | A password over 72 bytes in UTF-8 shows the `validateRegistration` 72-byte message on the register form and sends no request (UI-111, D-50). | `fe: RegisterPage › password over 72 bytes is rejected` |
 | UI-169 | The register form does not trim the password: surrounding spaces count towards its length (UI-109). | `fe: RegisterPage › password is not trimmed` |
+| UI-170 | A valid register submit sends one `POST /api/auth/register` through `request()` with the email trimmed and the password exactly as typed, surrounding spaces included. | `fe: RegisterPage › sends trimmed email and untouched password` |
+| UI-171 | While the register request is pending, the "Register" button is disabled, and no further submit of the form (a click, Enter, or a submit event fired directly on the form) sends a second request. | `fe: RegisterPage › duplicate submit sends one request` |
 
 ### Dashboard, search and booking
 
