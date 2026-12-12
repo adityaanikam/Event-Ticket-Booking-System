@@ -10,7 +10,7 @@ from app.api.security import get_current_user
 from app.clock import Clock
 from app.dependencies import get_clock, get_session
 from app.repositories.models import Booking, Event, User
-from app.services.bookings import book_tickets, list_my_bookings
+from app.services.bookings import book_tickets, cancel_my_booking, list_my_bookings
 
 router = APIRouter()
 
@@ -37,6 +37,16 @@ class BookingResponse(BaseModel):
             booked_at=booking.booked_at,
             status=booking.status,
         )
+
+
+class CancelledBookingResponse(BookingResponse):
+    """D-34: a successful cancel returns the updated booking."""
+
+    cancelled_at: AwareDatetime
+
+    @classmethod
+    def of(cls, booking: Booking) -> "CancelledBookingResponse":
+        return cls(**BookingResponse.of(booking).model_dump(), cancelled_at=booking.cancelled_at)
 
 
 class BookedEventSummary(BaseModel):
@@ -90,3 +100,13 @@ def my_bookings(
         )
         for booking, event in list_my_bookings(session, user.id)
     ]
+
+
+@router.post("/bookings/{booking_id}/cancel", response_model=CancelledBookingResponse)
+def cancel(
+    booking_id: uuid.UUID,
+    user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[Session, Depends(get_session)],
+    clock: Annotated[Clock, Depends(get_clock)],
+) -> CancelledBookingResponse:
+    return CancelledBookingResponse.of(cancel_my_booking(session, clock, user.id, booking_id))

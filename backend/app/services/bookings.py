@@ -5,7 +5,12 @@ from typing import NoReturn
 from sqlalchemy.orm import Session
 
 from app.clock import Clock
-from app.domain.bookings import ensure_enough_seats, ensure_valid_ticket_count, total_price
+from app.domain.bookings import (
+    cancel_booking,
+    ensure_enough_seats,
+    ensure_valid_ticket_count,
+    total_price,
+)
 from app.domain.errors import InsufficientSeatsError
 from app.domain.events import ensure_not_started
 from app.repositories.bookings import BookingRepository
@@ -51,3 +56,18 @@ def _raise_why_seats_were_not_taken(
 
 def list_my_bookings(session: Session, user_id: uuid.UUID) -> list[tuple[Booking, Event]]:
     return BookingRepository(session).list_for_user(user_id)
+
+
+def cancel_my_booking(
+    session: Session, clock: Clock, user_id: uuid.UUID, booking_id: uuid.UUID
+) -> Booking:
+    """Mark the booking cancelled, check the event, return the seats: one transaction (D-36)."""
+    now = clock.now()
+    booking = BookingRepository(session).mark_cancelled(booking_id, user_id, now)
+    events = EventRepository(session)
+    event = existing_event(events, booking.event_id)
+    # The UPDATE only matched a confirmed booking, so that is the status the rule checks.
+    cancellation = cancel_booking(BOOKING_CONFIRMED, booking.tickets, event.starts_at, now)
+    events.return_seats(event.id, cancellation.seats_returned)
+    session.commit()
+    return booking

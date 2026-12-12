@@ -68,6 +68,14 @@ class EventRepository:
         )
         return self._session.scalars(statement).one_or_none()
 
+    def return_seats(self, event_id: uuid.UUID, seats: int) -> None:
+        statement = (
+            update(Event)
+            .where(Event.id == event_id)
+            .values(seats_available=Event.seats_available + seats)
+        )
+        self._session.execute(statement)
+
     def delete(self, event_id: uuid.UUID) -> bool:
         """True if an event was deleted, False if no event has this id."""
         statement = delete(Event).where(Event.id == event_id).returning(Event.id)
