@@ -1,5 +1,6 @@
 import uuid
 from dataclasses import fields
+from datetime import UTC
 from decimal import Decimal
 from typing import Annotated
 
@@ -102,7 +103,7 @@ class EventResponse(BaseModel):
             name=event.name,
             venue=event.venue,
             category=event.category,
-            starts_at=event.starts_at,
+            starts_at=event.starts_at.astimezone(UTC),  # EVT-09/API-04: always UTC ("...Z")
             # API-03: always two decimals ("10" -> "10.00"), even before the row is re-read.
             ticket_price=event.ticket_price.quantize(CENT),
             seats_available=event.seats_available,
