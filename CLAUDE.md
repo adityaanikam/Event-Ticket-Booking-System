@@ -63,7 +63,7 @@ Error messages and logs never include password hashes, tokens or stack traces.
 - Frontend: `cd frontend && npm run lint && npm run typecheck && npm test -- --run`
 
 ## Frontend
-- Put rules (can this event be booked? can this booking be cancelled?) in pure functions in `src/lib/`, with unit tests.
+- Put rules (can this event be booked? can this booking be cancelled?) in pure functions in `src/domain/`, with unit tests.
 - Components stay thin. Talk to the API only through `src/api/`.
 - Disabling a button is only for UX. The backend enforces every rule.
 - Every page has loading, empty and error states. Layout works from 375px wide.
