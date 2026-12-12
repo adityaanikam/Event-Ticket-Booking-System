@@ -358,6 +358,17 @@ Conventions:
 | UI-82 | `canCancel(booking, now)` returns `false` when the booking's event has started (`now >= event.starts_at`), whatever the booking's status (D-10). | `fe-unit: canCancel › started event cannot be cancelled` |
 | UI-83 | `canCancel(booking, now)` returns `false` when the booking's status is `cancelled`. | `fe-unit: canCancel › cancelled booking cannot be cancelled again` |
 
+### My bookings page
+
+`MyBookingsPage` shows the signed-in user's bookings (UI-30, UI-31) and the status and time filters (UI-62 to UI-65). Cancelling is not part of this slice.
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-230 | A signed-in user who opens `/bookings` sees the `Header` and the `MyBookingsPage`; a signed-out visitor is sent to the login page (UI-08). | `fe: App › /bookings serves My Bookings to a signed-in user only` |
+| UI-231 | When `MyBookingsPage` opens it sends one `GET /api/bookings/me` with the stored bearer token and lists the bookings in the order the server returns them, newest first (BKG-34, D-35). | `fe: MyBookingsPage › loads my bookings on open` |
+| UI-232 | Each booking shows the event's name as a heading, the venue, the event's start and the booked time in local time (D-41), the ticket count, the server's `total_price` in INR (D-38, D-58), and its status as the text "Confirmed" or "Cancelled" (UI-78). | `fe: MyBookingsPage › formats a booking` |
+| UI-233 | Buttons "All", "Confirmed", "Cancelled" and "Past", in a group labelled "Filter bookings", choose which bookings are listed (UI-62 to UI-65). "All" is chosen on open, the chosen button has `aria-pressed="true"`, choosing sends no request, and "Past" and "Confirmed" are judged at the time the bookings arrived. A filter that matches nothing says "No bookings match this filter". | `fe: MyBookingsPage › filters the list` |
+
 ### Session
 
 | ID | Requirement | Test |
