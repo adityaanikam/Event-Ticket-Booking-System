@@ -4,6 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response, status
 from pydantic import (
+    AfterValidator,
     AwareDatetime,
     BaseModel,
     ConfigDict,
@@ -32,15 +33,24 @@ from app.services.events import (
 router = APIRouter(prefix="/events")
 
 
+def _not_blank(text: str) -> str:
+    if not text.strip():
+        raise ValueError("must not be blank")
+    return text
+
+
+NonBlankText = Annotated[str, AfterValidator(_not_blank)]  # EVT-06
+
+
 class EventUpdateRequest(BaseModel):
     """The editable fields; PUT replaces all of them (D-22)."""
 
     # D-23: a field that may not be set here (e.g. seats_available) is rejected, not ignored.
     model_config = ConfigDict(extra="forbid")
 
-    event_code: str
-    name: str
-    venue: str
+    event_code: NonBlankText
+    name: NonBlankText
+    venue: NonBlankText
     category: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]  # D-17
     starts_at: AwareDatetime  # CLAUDE.md: naive datetimes are rejected
     ticket_price: Decimal = Field(ge=0)  # D-21
