@@ -1,8 +1,17 @@
+from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 
-from app.domain.errors import InsufficientSeatsError, InvalidTicketCountError
+from app.domain.errors import (
+    BookingAlreadyCancelledError,
+    InsufficientSeatsError,
+    InvalidTicketCountError,
+)
+from app.domain.events import ensure_not_started
 
 MIN_TICKETS = 1
+BOOKING_CONFIRMED = "confirmed"
+BOOKING_CANCELLED = "cancelled"
 
 
 def ensure_valid_ticket_count(tickets: int) -> None:
@@ -23,3 +32,18 @@ def ensure_enough_seats(tickets: int, seats_available: int) -> None:
 def total_price(unit_price: Decimal, tickets: int) -> Decimal:
     """D-38: exact Decimal arithmetic; the result keeps the unit price's two decimal places."""
     return unit_price * tickets
+
+
+@dataclass(frozen=True)
+class Cancellation:
+    status: str
+    cancelled_at: datetime
+    seats_returned: int
+
+
+def cancel_booking(status: str, tickets: int, starts_at: datetime, now: datetime) -> Cancellation:
+    """D-34: the booking becomes cancelled at the clock's now; D-36: its tickets go back."""
+    if status == BOOKING_CANCELLED:
+        raise BookingAlreadyCancelledError
+    ensure_not_started(starts_at, now)  # D-10: no cancelling once now >= starts_at
+    return Cancellation(status=BOOKING_CANCELLED, cancelled_at=now, seats_returned=tickets)

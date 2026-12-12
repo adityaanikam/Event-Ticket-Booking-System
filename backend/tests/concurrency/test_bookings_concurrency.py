@@ -1,10 +1,11 @@
-"""BKG-17: concurrent bookings never oversell.
+"""BKG-17 and CAN-12: concurrent bookings never oversell, concurrent cancels return seats once.
 
 The app here uses its real session factory, so every request gets its own session and its own
 database connection. committed_db is requested so the committed data is truncated afterwards.
 """
 
 import threading
+import uuid
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
@@ -76,3 +77,42 @@ def test_BKG_17_parallel_bookings_never_oversell(
     with committed_db() as session:
         assert session.get(Event, event.id).seats_available == 0
         assert session.scalar(select(func.count()).select_from(Booking)) == 1
+
+
+def test_CAN_12_parallel_double_cancel_returns_seats_once(
+    app: FastAPI, committed_db: sessionmaker[Session], clock: FixedClock
+):
+    with committed_db() as session:
+        event = create_event(
+            session,
+            clock,
+            NewEvent(
+                event_code="TWICE",
+                name="Cancel Twice",
+                venue="City Arena",
+                category="concert",
+                starts_at=clock.now() + timedelta(days=10),
+                ticket_price=Decimal("19.99"),
+                seats_available=10,
+            ),
+        )
+    owner = headers_for(app, "owner@example.com")
+    with TestClient(app) as client:
+        booked = client.post(f"/api/events/{event.id}/book", headers=owner, json={"tickets": 2})
+    assert booked.status_code == 201
+    booking_id = booked.json()["id"]
+    start_together = threading.Barrier(2)
+
+    def cancel(_: int) -> tuple[int, str | None]:
+        with TestClient(app) as client:  # one client, session and connection per thread
+            start_together.wait()
+            response = client.post(f"/api/bookings/{booking_id}/cancel", headers=owner)
+        return response.status_code, response.json().get("error", {}).get("code")
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = sorted(pool.map(cancel, range(2)), key=lambda outcome: outcome[0])
+
+    assert outcomes == [(200, None), (409, "BOOKING_ALREADY_CANCELLED")]
+    with committed_db() as session:
+        assert session.get(Event, event.id).seats_available == 10
+        assert session.get(Booking, uuid.UUID(booking_id)).status == "cancelled"
