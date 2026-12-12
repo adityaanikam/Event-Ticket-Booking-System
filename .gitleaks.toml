@@ -9,6 +9,7 @@ condition = "AND"
 paths = ['''^prompts/claude-code/.*\.jsonl$''']
 regexTarget = "secret"
 regexes = [
+    '''^bcrypt_rounds=4$''',
   '''^interleaved-thinking-2025-05-14$''',
   '''^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$''',
 ]
