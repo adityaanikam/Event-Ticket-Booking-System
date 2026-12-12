@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
-from pydantic import AwareDatetime, BaseModel, Field, StrictInt
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StrictInt
 from sqlalchemy.orm import Session
 
 from app.api.security import get_current_user
@@ -16,6 +16,8 @@ router = APIRouter()
 
 
 class BookingRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # D-52: unknown fields are rejected
+
     tickets: StrictInt = Field(ge=1)  # D-32; CLAUDE.md: integers from the client are strict
 
 

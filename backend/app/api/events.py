@@ -74,6 +74,8 @@ class EventCreateRequest(EventUpdateRequest):
 
 
 class AddSeatsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # D-52: unknown fields are rejected
+
     # D-27: 1 to 10,000 per request. CLAUDE.md: integers from the client are strict.
     seats: StrictInt = Field(ge=1, le=10_000)
 
