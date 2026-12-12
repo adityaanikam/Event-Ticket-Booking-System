@@ -540,6 +540,18 @@ Conventions:
 | UI-73 | Confirming delete removes the event from the admin list (D-44, D-49). | `fe: AdminEvents › delete removes event` |
 | UI-74 | When delete returns `409 EVENT_HAS_BOOKINGS`, the UI says the event has bookings and cannot be deleted, and the event stays in the list (D-26). | `fe: AdminEvents › delete blocked by bookings shows message` |
 
+### Admin events page
+
+`AdminEventsPage` is served at `/admin` and lists the events an admin will manage. It calls the API through `request()` with the stored token. Admins see the same upcoming events as users (D-12). Create, edit, add seats and delete are not part of this slice.
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-242 | `App` serves the `Header` and `AdminEventsPage` at `/admin` to an admin. A user with role `user` is sent to `/` and a signed-out visitor to `/login` (UI-69, UI-149). | `fe: App › serves /admin to admins only` |
+| UI-243 | When `AdminEventsPage` opens it sends one `GET /api/events` with the bearer token (EVT-20, EVT-26). | `fe: AdminEventsPage › loads upcoming events with the token` |
+| UI-244 | The events are shown in a table named "Events" with the column headers "Code", "Name", "Venue", "Category", "Starts", "Price" and "Seats", one row per event in the server's order. "Starts" is the local date and time (D-41, D-59), "Price" is in INR (D-57, D-58) and "Seats" is `seats_available`. | `fe: AdminEventsPage › lists events in a table` |
+| UI-245 | `AdminEventsPage` shows "Loading events…" in a `role="status"` element while the request is pending, and "No upcoming events" in that same element when there are none. Neither state shows a table. | `fe: AdminEventsPage › shows loading and empty states` |
+| UI-246 | A failed request shows `messageForError` of the failure in a `role="alert"` element, with a "Retry" button that sends the request again. | `fe: AdminEventsPage › shows the error and retries` |
+
 ### Accessibility
 
 | ID | Requirement | Test |
