@@ -253,6 +253,13 @@ Conventions:
 | UI-169 | The register form does not trim the password: surrounding spaces count towards its length (UI-109). | `fe: RegisterPage › password is not trimmed` |
 | UI-170 | A valid register submit sends one `POST /api/auth/register` through `request()` with the email trimmed and the password exactly as typed, surrounding spaces included. | `fe: RegisterPage › sends trimmed email and untouched password` |
 | UI-171 | While the register request is pending, the "Register" button is disabled, and no further submit of the form (a click, Enter, or a submit event fired directly on the form) sends a second request. | `fe: RegisterPage › duplicate submit sends one request` |
+| UI-172 | A failed register request shows `messageForError` of the failure in a `role="alert"` element placed before the form; the user stays on the register page and no token is stored (UI-04, UI-84..UI-89). | `fe: RegisterPage › failure message is an alert above the form` |
+| UI-173 | A `422 VALIDATION_ERROR` from register shows the server's message (UI-86). | `fe: RegisterPage › validation error shows the server message` |
+| UI-174 | A `500 INTERNAL_ERROR` from register shows the fixed `INTERNAL_ERROR` message, never the server's text (UI-89, D-62). | `fe: RegisterPage › internal error shows the fixed message` |
+| UI-175 | A network failure during register shows the network message (UI-88). | `fe: RegisterPage › network failure shows the network message` |
+| UI-176 | After a failed register request the "Register" button is enabled again (UI-171). | `fe: RegisterPage › button is enabled again after a failure` |
+| UI-177 | Submitting the register form again clears the previous failure message. | `fe: RegisterPage › resubmit clears the old failure message` |
+| UI-178 | When a later register submit passes `validateRegistration`, the field messages and their `aria-invalid` / `aria-describedby` attributes from the previous attempt are removed. | `fe: RegisterPage › a passing submit clears old field errors` |
 
 ### Dashboard, search and booking
 
