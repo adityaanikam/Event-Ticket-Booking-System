@@ -610,6 +610,7 @@ Landmarks (UI-179), field labels (UI-52) and dialog focus (UI-75 to UI-77) are c
 | UI-266 | After "Yes, cancel", focus moves to that booking's heading instead of being lost with the disabled or removed "Cancel" button. | `fe: BookingRow › focus moves to the booking heading after confirming a cancel` |
 | UI-267 | The redirect of UI-264 replaces the history entry, so Back does not return to `/login` and bounce forward again. | `fe: App › the /login redirect replaces the history entry` |
 | UI-268 | The focus move of UI-265 happens only when focus was lost: if the user has moved to another control before the delete is answered, focus stays there. | `fe: AdminEventsPage › a late delete does not steal focus` |
+| UI-269 | When the reload after a cancel takes the booking out of the shown list (the "Confirmed" filter), focus moves to the "My bookings" heading instead of being lost with the removed booking. | `fe: MyBookingsPage › focus moves to the page heading when the cancelled booking leaves the list` |
 
 ## 14. Process and deliverables (checked by review, not by code)
 

@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { API_URL } from '../api/config'
 import { SESSION_TOKEN_KEY } from '../auth/session'
@@ -310,5 +310,27 @@ describe('MyBookingsPage headings', () => {
     render(<MyBookingsPage />)
     await screen.findByRole('heading', { name: 'Jazz' })
     expect(title(), 'with bookings').not.toBeNull()
+  })
+})
+
+describe('MyBookingsPage focus', () => {
+  it('UI-269 moves focus to the page heading when the cancelled booking leaves the list', async () => {
+    const user = userEvent.setup()
+    fetchMock
+      .mockResolvedValueOnce(bookingsResponse(aBooking('Jazz'), aBooking('Opera')))
+      .mockResolvedValueOnce(jsonResponse(200, { id: 'id-Jazz', status: 'cancelled' }))
+      .mockResolvedValueOnce(bookingsResponse(aBooking('Jazz', { status: 'cancelled' }), aBooking('Opera')))
+    render(<MyBookingsPage />)
+    await findBooking('Jazz')
+    await user.click(screen.getByRole('button', { name: 'Confirmed' }))
+
+    await user.click(within(await findBooking('Jazz')).getByRole('button', { name: 'Cancel' }))
+    await user.click(screen.getByRole('button', { name: 'Yes, cancel' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: 'Jazz' })).not.toBeInTheDocument()
+    })
+
+    expect(document.activeElement?.tagName).toBe('H1')
+    expect(document.activeElement).toHaveTextContent('My bookings')
   })
 })
