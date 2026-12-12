@@ -1,5 +1,9 @@
 import uuid
 
+import pytest
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
 
 def delete(client, headers, event_id: str):
     return client.delete(f"/api/events/{event_id}", headers=headers)
@@ -62,3 +66,33 @@ def test_EVT_68_code_reuse_after_delete(client, admin_headers, create_event):
 
     assert reused["id"] != deleted["id"]
     assert listed_ids(client, admin_headers) == {reused["id"]}
+
+
+def stored_counts(db: Session, event_id: str) -> tuple[int, int]:
+    """(events with this id, bookings for it), read straight from the tables."""
+    events = db.execute(text("SELECT count(*) FROM events WHERE id = :id"), {"id": event_id})
+    bookings = db.execute(
+        text("SELECT count(*) FROM bookings WHERE event_id = :id"), {"id": event_id}
+    )
+    return events.scalar_one(), bookings.scalar_one()
+
+
+@pytest.mark.parametrize("cancel_first", [False, True], ids=["confirmed", "cancelled"])
+def test_EVT_67_delete_event_with_bookings_is_rejected(
+    client, admin_headers, user_headers, create_event, db: Session, cancel_first
+):
+    event = create_event(event_code="ROCK-01", name="Event ROCK-01")
+    body = {"tickets": 2}
+    booked = client.post(f"/api/events/{event['id']}/book", headers=user_headers, json=body)
+    assert booked.status_code == 201
+    if cancel_first:
+        cancelled = client.post(f"/api/bookings/{booked.json()['id']}/cancel", headers=user_headers)
+        assert cancelled.status_code == 200
+
+    response = delete(client, admin_headers, event["id"])
+
+    assert (response.status_code, response.json().get("error", {}).get("code")) == (
+        409,
+        "EVENT_HAS_BOOKINGS",
+    )
+    assert stored_counts(db, event["id"]) == (1, 1)
