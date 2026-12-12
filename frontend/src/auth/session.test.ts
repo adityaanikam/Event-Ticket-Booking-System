@@ -85,4 +85,25 @@ describe('session', () => {
     expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).toBe(VALID_ADMIN_TOKEN)
     expect(sessionStorage.length).toBe(1)
   })
+
+  it.each([
+    ['expired', EXPIRED_TOKEN],
+    ['malformed', MALFORMED_TOKEN],
+  ])('UI-134 getRole removes a stored token that is %s', (_, stored) => {
+    sessionStorage.setItem(SESSION_TOKEN_KEY, stored)
+
+    getRole()
+
+    expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).toBeNull()
+  })
+
+  it('UI-135 clearSession leaves other sessionStorage entries in place', () => {
+    sessionStorage.setItem('unrelated', 'keep me')
+    sessionStorage.setItem(SESSION_TOKEN_KEY, VALID_USER_TOKEN)
+
+    clearSession()
+
+    expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).toBeNull()
+    expect(sessionStorage.getItem('unrelated')).toBe('keep me')
+  })
 })
