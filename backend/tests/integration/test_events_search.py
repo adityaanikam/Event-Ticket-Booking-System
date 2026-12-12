@@ -225,6 +225,8 @@ def test_EVT_38_search_excludes_started_events(client, user_headers, create_even
         pytest.param({"date_to": "tomorrow"}, id="date_not_iso"),
         pytest.param({"min_price": "abc"}, id="price_not_numeric"),
         pytest.param({"max_price": "ten"}, id="price_in_words"),
+        pytest.param({"colour": "red"}, id="disallowed_query_field"),
+        pytest.param({"name": "gig", "colour": "red"}, id="disallowed_field_beside_valid_filter"),
     ],
 )
 def test_EVT_40_malformed_filter_is_rejected(client, user_headers, create_event, filters):

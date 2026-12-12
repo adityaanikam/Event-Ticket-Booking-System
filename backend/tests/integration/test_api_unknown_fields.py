@@ -101,3 +101,11 @@ def test_API_06_unknown_body_fields(
         "VALIDATION_ERROR",
     )
     assert every_row(db) == before
+
+
+@pytest.mark.parametrize("path", ["/api/events", "/api/bookings/me"])
+def test_API_06_unknown_query_parameters_are_rejected(client, user_headers, path):
+    response = client.get(path, headers=user_headers, params={"colour": "red"})
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
