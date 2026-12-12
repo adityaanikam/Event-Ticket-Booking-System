@@ -540,6 +540,46 @@ Conventions:
 | UI-73 | Confirming delete removes the event from the admin list (D-44, D-49). | `fe: AdminEvents › delete removes event` |
 | UI-74 | When delete returns `409 EVENT_HAS_BOOKINGS`, the UI says the event has bookings and cannot be deleted, and the event stays in the list (D-26). | `fe: AdminEvents › delete blocked by bookings shows message` |
 
+### Admin events page
+
+`AdminEventsPage` is served at `/admin` and lists the events an admin will manage. It calls the API through `request()` with the stored token. Admins see the same upcoming events as users (D-12). Create, edit, add seats and delete are not part of this slice.
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-242 | `App` serves the `Header` and `AdminEventsPage` at `/admin` to an admin. A user with role `user` is sent to `/` and a signed-out visitor to `/login` (UI-69, UI-149). | `fe: App › serves /admin to admins only` |
+| UI-243 | When `AdminEventsPage` opens it sends one `GET /api/events` with the bearer token (EVT-20, EVT-26). | `fe: AdminEventsPage › loads upcoming events with the token` |
+| UI-244 | The events are shown in a table named "Events" with the column headers "Code", "Name", "Venue", "Category", "Starts", "Price" and "Seats", one row per event in the server's order. "Starts" is the local date and time (D-41, D-59), "Price" is in INR (D-57, D-58) and "Seats" is `seats_available`. | `fe: AdminEventsPage › lists events in a table` |
+| UI-245 | `AdminEventsPage` shows "Loading events…" in a `role="status"` element while the request is pending, and "No upcoming events" in that same element when there are none. Neither state shows a table. | `fe: AdminEventsPage › shows loading and empty states` |
+| UI-246 | A failed request shows `messageForError` of the failure in a `role="alert"` element, with a "Retry" button that sends the request again. | `fe: AdminEventsPage › shows the error and retries` |
+
+### Admin create and edit event
+
+Both forms are one `EventForm` in a `Dialog` on `AdminEventsPage`; the edit form of UI-43 is not a separate page. The backend has no `GET /api/events/{id}` (D-42 is not implemented), so the edit form is filled from the listed event. These rows add detail to UI-41, UI-42, UI-43, UI-46, UI-70 and UI-71.
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-247 | A "Create event" button opens a `Dialog` titled "Create event" with empty labelled fields "Code", "Name", "Venue", "Category", "Starts", "Price" and "Seats"; "Category" suggests `concert`, `conference`, `sports` and `theatre` but accepts any text (D-17). Each row has a button named "Edit {event name}" that opens a `Dialog` titled "Edit event" filled with that event's values, without a "Seats" field (D-23). | `fe: AdminEventsPage › opens the create and edit forms` |
+| UI-248 | "Code", "Name", "Venue" and "Category" are required after trimming and at most 20, 200, 200 and 50 characters (code points) after trimming (EVT-06, EVT-14, D-17, D-54). | `fe-unit: eventFieldErrors › text limits` |
+| UI-249 | "Price" is required, digits with at most two decimals, from `0` to `99999999.99`; "Seats" is required, a whole number from `0` to `100000`; "Starts" is required (EVT-11, EVT-12, EVT-13, D-20, D-21, D-51). Whether the start is in the future is left to the server (D-56). | `fe-unit: eventFieldErrors › price, seats and start` |
+| UI-250 | "Starts" is a date and time input in the browser's local time zone. It is sent as the same instant in UTC, ISO 8601 ending in `Z`, and the edit form shows the event's `starts_at` as local time (D-41, D-59, EVT-09). | `fe-unit: startsAt › converts between local input and UTC` |
+| UI-251 | A valid create sends one `POST /api/events` with the bearer token and the trimmed `event_code`, `name`, `venue`, `category`, `starts_at`, `ticket_price` as a 2-decimal string and `seats_available` as a number. A valid edit sends one `PUT /api/events/{id}` with the same fields except `seats_available` (D-22, D-23, D-38). Invalid input sends nothing and marks each wrong field with a message. | `fe: AdminEventsPage › sends create and edit requests` |
+| UI-252 | After a successful create or edit the `Dialog` closes and the page sends `GET /api/events` again; the table stays on screen while it reloads, and shows the server's values (D-45). | `fe: AdminEventsPage › reloads the list after saving` |
+| UI-253 | A failed create or edit keeps the `Dialog` open with what was typed and shows `messageForError` of the failure in a `role="alert"` element; `EVENT_CODE_TAKEN` is shown on the "Code" field instead (UI-42). | `fe: AdminEventsPage › keeps the form on a failed save` |
+| UI-254 | A save that succeeds after its `Dialog` was closed still reloads the list, and does not close a form opened since. | `fe: AdminEventsPage › a late save leaves a newer form open` |
+
+### Admin add seats and delete
+
+Both start from buttons on the event's row and use a `Dialog`. These rows add detail to UI-44, UI-45, UI-46, UI-72, UI-73 and UI-74.
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-255 | "Seats to add" accepts a whole number from `1` to `10000`; anything else, empty included, is marked with a message and sends nothing (EVT-71, EVT-74, D-27). | `fe-unit: seatsToAddError › accepts 1 to 10000` |
+| UI-256 | A button named "Add seats to {event name}" opens a `Dialog` titled "Add seats" whose "Add seats" button sends one `POST /api/events/{id}/add-seats` with the bearer token and `{"seats": n}`, `n` a number. A button named "Delete {event name}" opens a `Dialog` titled "Delete event" that names the event; only its "Delete" button sends `DELETE /api/events/{id}`, and closing it sends nothing (D-44). | `fe: AdminEventsPage › sends add seats and delete requests` |
+| UI-257 | After a success the `Dialog` closes and the list is loaded again (D-45). Before that reload answers, the row already shows the `seats_available` of the add-seats response, and a deleted event's row is already gone. A late success does not close a `Dialog` opened since. | `fe: AdminEventsPage › updates the list after add seats and delete` |
+| UI-258 | A failed add-seats or delete keeps its `Dialog` open with `messageForError` of the failure in a `role="alert"` element, and loads the list again, as a failed cancel does (UI-35, D-45). For `EVENT_HAS_BOOKINGS` that is the server's "The event has bookings and cannot be deleted." | `fe: AdminEventsPage › shows a failed add seats or delete` |
+| UI-259 | While an add-seats or delete request for an event is in flight, its submit button is disabled, also after the `Dialog` is closed and opened again, so seats are not added twice (UI-46, UI-227). | `fe: AdminEventsPage › sends one request while one is in flight` |
+| UI-260 | Closing an "Add seats" or "Delete event" `Dialog` clears its failure message, so opening it again does not show an old one. | `fe: AdminEventsPage › closing a dialog clears its failure message` |
+
 ### Accessibility
 
 | ID | Requirement | Test |

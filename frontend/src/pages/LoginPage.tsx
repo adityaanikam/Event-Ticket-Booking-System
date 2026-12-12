@@ -1,14 +1,11 @@
 import { useId, useState, type SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { login } from '../api/auth'
-import { ApiRequestError } from '../api/client'
 import { useSession } from '../auth/useSession'
 import { validateLogin, type CredentialErrors } from '../domain/credentials'
 import { formStyles } from '../components/formStyles'
-import { messageForError, type ApiFailure } from '../domain/errors'
+import { messageForThrown } from '../components/messageForThrown'
 import { SESSION_EXPIRED_NOTICE } from '../domain/notices'
-
-const UNKNOWN_FAILURE: ApiFailure = { kind: 'api', code: 'UNKNOWN_ERROR' }
 
 function errorProps(error: string | undefined, messageId: string) {
   return error === undefined ? {} : { 'aria-invalid': true, 'aria-describedby': messageId }
@@ -50,7 +47,7 @@ export function LoginPage() {
       signIn(access_token)
       void navigate('/', { replace: true })
     } catch (error) {
-      setFailureMessage(messageForError(error instanceof ApiRequestError ? error.failure : UNKNOWN_FAILURE))
+      setFailureMessage(messageForThrown(error))
       setPending(false)
     }
   }

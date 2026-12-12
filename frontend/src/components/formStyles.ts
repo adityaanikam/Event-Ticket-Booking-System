@@ -8,6 +8,10 @@ export const formStyles = {
   input: 'w-full rounded border border-muted bg-paper px-3 py-2 aria-invalid:border-2 aria-invalid:border-ink',
   error: 'text-sm font-medium',
   button: 'rounded bg-ink px-4 py-2 font-medium text-cream disabled:opacity-60',
+  // A paper surface on the cream of a page or drawer.
+  card: 'rounded-lg border border-grey bg-paper p-4',
+  secondaryButton:
+    'rounded border border-ink bg-paper px-3 py-1 text-sm font-medium text-ink disabled:border-grey disabled:text-off-text',
   footer: 'mt-6 text-muted',
   link: 'text-ink underline',
 }

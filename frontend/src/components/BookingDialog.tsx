@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
-import { ApiRequestError, request } from '../api/client'
+import { request } from '../api/client'
 import { getToken } from '../auth/session'
-import { messageForError, type ApiFailure } from '../domain/errors'
 import { formatEventDate } from '../domain/formatEventDate'
 import { formatINR, toCents, totalCents } from '../domain/money'
 import { Dialog } from './Dialog'
 import { formStyles } from './formStyles'
+import { messageForThrown } from './messageForThrown'
 
 type BookableTickets = {
   id: string
@@ -27,7 +27,6 @@ type BookingDialogProps = {
 // The parts of the server's answer that the receipt shows.
 type Booked = { id: string; tickets: number; total_price: string }
 
-const UNKNOWN_FAILURE: ApiFailure = { kind: 'api', code: 'UNKNOWN_ERROR' }
 const CARD = 'rounded-lg border border-grey bg-paper'
 // Cream, to read as holes punched through the paper to the drawer behind.
 const NOTCH = 'absolute -top-2 size-4 rounded-full border border-grey bg-cream'
@@ -51,7 +50,7 @@ function useBooking(eventId: string, onRefresh: () => void, { pending, setPendin
     try {
       setBooked(await request<Booked>(`/api/events/${eventId}/book`, options))
     } catch (error) {
-      setFailureMessage(messageForError(error instanceof ApiRequestError ? error.failure : UNKNOWN_FAILURE))
+      setFailureMessage(messageForThrown(error))
     }
     setPending(false)
     onRefresh()

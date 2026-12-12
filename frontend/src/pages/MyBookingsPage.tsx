@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react'
-import { ApiRequestError, request } from '../api/client'
+import { request } from '../api/client'
 import { getToken } from '../auth/session'
 import { BookingRow } from '../components/BookingRow'
 import type { BookingTicketBooking } from '../components/BookingTicket'
+import { messageForThrown } from '../components/messageForThrown'
 import { filterBookings, type BookingFilter } from '../domain/booking'
-import { messageForError, type ApiFailure } from '../domain/errors'
-
-const UNKNOWN_FAILURE: ApiFailure = { kind: 'api', code: 'UNKNOWN_ERROR' }
 
 type MyBooking = BookingTicketBooking & { id: string }
 
@@ -40,8 +38,7 @@ function useMyBookings() {
       },
       (error: unknown) => {
         if (!superseded) {
-          const failure = error instanceof ApiRequestError ? error.failure : UNKNOWN_FAILURE
-          setOutcome({ failureMessage: messageForError(failure) })
+          setOutcome({ failureMessage: messageForThrown(error) })
         }
       },
     )

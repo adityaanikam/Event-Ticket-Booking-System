@@ -1,7 +1,9 @@
 import { Route, Routes } from 'react-router'
+import { AdminRoute } from './auth/AdminRoute'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { SessionProvider } from './auth/SessionProvider'
 import { Header } from './components/Header'
+import { AdminEventsPage } from './pages/AdminEventsPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
 import { MyBookingsPage } from './pages/MyBookingsPage'
@@ -30,6 +32,17 @@ export function App() {
                 <>
                   <Header />
                   <MyBookingsPage />
+                </>
+              }
+            />
+          </Route>
+          <Route element={<AdminRoute />}>
+            <Route
+              path="/admin"
+              element={
+                <>
+                  <Header />
+                  <AdminEventsPage />
                 </>
               }
             />
