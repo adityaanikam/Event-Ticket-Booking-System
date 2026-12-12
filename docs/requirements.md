@@ -382,6 +382,7 @@ Conventions:
 | UI-238 | A reload response that arrives after the response to a later reload is ignored, so a cancelled booking does not show as confirmed again. | `fe: MyBookingsPage › ignores a late reload` |
 | UI-239 | A booking of one ticket reads "1 ticket", on the row and in the confirm dialog; any other count reads "N tickets". | `fe: BookingRow › says 1 ticket` |
 | UI-240 | The "VOID" mark of a cancelled booking (UI-67) is drawn in the theme's vermilion (the `vermilion` colour in `index.css`, which reserves it for this). The colour only adds emphasis: the word "VOID" and the status "Cancelled" say it without colour (UI-78). | `fe: BookingRow › VOID is vermilion` |
+| UI-241 | An error from a failed cancel (UI-235) is still shown in its row after the reload it asked for has arrived. | `fe: MyBookingsPage › keeps the cancel error after reload` |
 
 ### Session
 
