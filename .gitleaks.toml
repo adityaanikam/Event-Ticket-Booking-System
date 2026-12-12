@@ -1,0 +1,14 @@
+title = "Event Ticket Booking: gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Claude Code transcripts: an API beta flag name and turn UUIDs are not secrets"
+condition = "AND"
+paths = ['''^prompts/claude-code/.*\.jsonl$''']
+regexTarget = "secret"
+regexes = [
+  '''^interleaved-thinking-2025-05-14$''',
+  '''^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$''',
+]
