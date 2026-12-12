@@ -36,3 +36,22 @@ def test_CORS_01_preflight_from_the_frontend_origin_is_allowed(cors_client):
 
     allowed_origin = response.headers.get("access-control-allow-origin")
     assert (response.status_code, allowed_origin) == (200, FRONTEND_ORIGIN)
+
+
+OTHER_ORIGIN = "https://evil.example.test"
+
+
+@pytest.mark.parametrize(
+    "send",
+    [
+        pytest.param(lambda client: preflight(client, OTHER_ORIGIN), id="preflight"),
+        pytest.param(
+            lambda client: client.get("/api/events", headers={"Origin": OTHER_ORIGIN}),
+            id="normal_request",
+        ),
+    ],
+)
+def test_CORS_02_other_origins_get_no_allow_origin_header(cors_client, send):
+    response = send(cors_client)
+
+    assert "access-control-allow-origin" not in response.headers
