@@ -57,3 +57,19 @@ def create_event(client, admin_headers, clock: FixedClock):
         return response.json()
 
     return create
+
+
+@pytest.fixture
+def book_tickets(client):
+    """Books through the API, checks it succeeded and returns the booking.
+
+    For setup only: tests of rejected bookings post to /book themselves.
+    """
+
+    def book(event_id: str, headers: dict[str, str], tickets: int = 1) -> dict:
+        body = {"tickets": tickets}
+        response = client.post(f"/api/events/{event_id}/book", headers=headers, json=body)
+        assert response.status_code == 201
+        return response.json()
+
+    return book

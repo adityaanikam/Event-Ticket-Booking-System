@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.clock import FixedClock
 from app.repositories.constraints import violated_constraint
+from tests.integration.stored_state import stored_seats
 
 
 @pytest.fixture
@@ -92,12 +93,6 @@ def test_BKG_05_booked_at_is_clock_now(client, user_headers, event, clock: Fixed
 
     assert response.status_code == 201
     assert datetime.fromisoformat(response.json()["booked_at"]) == clock.now()
-
-
-def stored_seats(db: Session, event_id: str) -> int:
-    """Read straight from the table: a started event no longer appears in GET /api/events."""
-    query = text("SELECT seats_available FROM events WHERE id = :id")
-    return db.execute(query, {"id": event_id}).scalar_one()
 
 
 def assert_rejected_and_nothing_changed(response, status, code, db: Session, event_id: str):

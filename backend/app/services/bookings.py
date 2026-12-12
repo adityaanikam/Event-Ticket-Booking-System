@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.clock import Clock
 from app.domain.bookings import (
+    BOOKING_CONFIRMED,
     cancel_booking,
     ensure_enough_seats,
     ensure_valid_ticket_count,
@@ -20,7 +21,7 @@ from app.domain.errors import (
 from app.domain.events import ensure_not_started
 from app.repositories.bookings import BookingRepository
 from app.repositories.events import EventRepository
-from app.repositories.models import BOOKING_CONFIRMED, Booking, Event
+from app.repositories.models import Booking, Event
 from app.services.events import existing_event
 
 

@@ -19,13 +19,6 @@ def jazz(create_event) -> dict:
     )
 
 
-def book(client, headers, event_id: str, tickets: int = 1) -> dict:
-    body = {"tickets": tickets}
-    response = client.post(f"/api/events/{event_id}/book", headers=headers, json=body)
-    assert response.status_code == 201
-    return response.json()
-
-
 def my_bookings(client, headers):
     return client.get("/api/bookings/me", headers=headers)
 
@@ -35,24 +28,24 @@ def ids(response) -> list[str]:
     return [booking["id"] for booking in response.json()]
 
 
-def test_BKG_30_my_bookings_lists_own_bookings(client, user_headers, rock, jazz):
-    first = book(client, user_headers, rock["id"])
-    second = book(client, user_headers, jazz["id"])
+def test_BKG_30_my_bookings_lists_own_bookings(client, book_tickets, user_headers, rock, jazz):
+    first = book_tickets(rock["id"], user_headers)
+    second = book_tickets(jazz["id"], user_headers)
 
     assert sorted(ids(my_bookings(client, user_headers))) == sorted([first["id"], second["id"]])
 
 
 def test_BKG_31_my_bookings_excludes_other_users_bookings(
-    client, user_headers, admin_headers, rock
+    client, book_tickets, user_headers, admin_headers, rock
 ):
-    book(client, admin_headers, rock["id"])  # D-28: admins can book too
-    mine = book(client, user_headers, rock["id"])
+    book_tickets(rock["id"], admin_headers)  # D-28: admins can book too
+    mine = book_tickets(rock["id"], user_headers)
 
     assert ids(my_bookings(client, user_headers)) == [mine["id"]]
 
 
-def test_BKG_32_my_bookings_items_include_event_summary(client, user_headers, rock):
-    book(client, user_headers, rock["id"])
+def test_BKG_32_my_bookings_items_include_event_summary(client, book_tickets, user_headers, rock):
+    book_tickets(rock["id"], user_headers)
 
     response = my_bookings(client, user_headers)
 
@@ -64,10 +57,10 @@ def test_BKG_32_my_bookings_items_include_event_summary(client, user_headers, ro
 
 
 def test_BKG_33_cancelled_bookings_in_my_bookings(
-    client, user_headers, rock, db: Session, clock: FixedClock
+    client, book_tickets, user_headers, rock, db: Session, clock: FixedClock
 ):
-    kept = book(client, user_headers, rock["id"])
-    cancelled = book(client, user_headers, rock["id"])
+    kept = book_tickets(rock["id"], user_headers)
+    cancelled = book_tickets(rock["id"], user_headers)
     # There is no cancel endpoint yet, so mark the booking cancelled directly.
     db.execute(
         text("UPDATE bookings SET status = 'cancelled', cancelled_at = :now WHERE id = :id"),
@@ -81,18 +74,20 @@ def test_BKG_33_cancelled_bookings_in_my_bookings(
     assert statuses == {kept["id"]: "confirmed", cancelled["id"]: "cancelled"}
 
 
-def test_BKG_34_my_bookings_newest_first(client, user_headers, rock, jazz, clock: FixedClock):
-    oldest = book(client, user_headers, rock["id"])
+def test_BKG_34_my_bookings_newest_first(
+    client, book_tickets, user_headers, rock, jazz, clock: FixedClock
+):
+    oldest = book_tickets(rock["id"], user_headers)
     clock.advance(timedelta(minutes=10))
-    middle = book(client, user_headers, jazz["id"])
+    middle = book_tickets(jazz["id"], user_headers)
     clock.advance(timedelta(minutes=10))  # all within the 60-minute token lifetime
-    newest = book(client, user_headers, rock["id"])
+    newest = book_tickets(rock["id"], user_headers)
 
     assert ids(my_bookings(client, user_headers)) == [newest["id"], middle["id"], oldest["id"]]
 
 
-def test_BKG_36_my_bookings_requires_authentication(client, user_headers, rock):
-    book(client, user_headers, rock["id"])
+def test_BKG_36_my_bookings_requires_authentication(client, book_tickets, user_headers, rock):
+    book_tickets(rock["id"], user_headers)
 
     response = my_bookings(client, {})
 
@@ -102,9 +97,9 @@ def test_BKG_36_my_bookings_requires_authentication(client, user_headers, rock):
 
 
 def test_BKG_33_booking_cancelled_through_the_api_is_listed_as_cancelled(
-    client, user_headers, rock
+    client, book_tickets, user_headers, rock
 ):
-    booking = book(client, user_headers, rock["id"])
+    booking = book_tickets(rock["id"], user_headers)
     cancelled = client.post(f"/api/bookings/{booking['id']}/cancel", headers=user_headers)
     assert cancelled.status_code == 200
 

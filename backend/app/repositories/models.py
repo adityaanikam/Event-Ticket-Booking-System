@@ -24,8 +24,6 @@ from app.db import Base
 UNIQUE_EMAIL_INDEX = "uq_users_email_lower"
 UNIQUE_EVENT_CODE = "uq_events_event_code"
 EVENT_HAS_BOOKINGS_FK = "fk_bookings_event_id_events"
-BOOKING_CONFIRMED = "confirmed"
-BOOKING_CANCELLED = "cancelled"
 
 
 class User(Base):

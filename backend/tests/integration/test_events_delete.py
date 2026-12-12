@@ -79,14 +79,12 @@ def stored_counts(db: Session, event_id: str) -> tuple[int, int]:
 
 @pytest.mark.parametrize("cancel_first", [False, True], ids=["confirmed", "cancelled"])
 def test_EVT_67_delete_event_with_bookings_is_rejected(
-    client, admin_headers, user_headers, create_event, db: Session, cancel_first
+    client, admin_headers, user_headers, create_event, book_tickets, db: Session, cancel_first
 ):
     event = create_event(event_code="ROCK-01", name="Event ROCK-01")
-    body = {"tickets": 2}
-    booked = client.post(f"/api/events/{event['id']}/book", headers=user_headers, json=body)
-    assert booked.status_code == 201
+    booking = book_tickets(event["id"], user_headers, tickets=2)
     if cancel_first:
-        cancelled = client.post(f"/api/bookings/{booked.json()['id']}/cancel", headers=user_headers)
+        cancelled = client.post(f"/api/bookings/{booking['id']}/cancel", headers=user_headers)
         assert cancelled.status_code == 200
 
     response = delete(client, admin_headers, event["id"])

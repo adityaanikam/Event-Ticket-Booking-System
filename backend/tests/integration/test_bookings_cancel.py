@@ -7,6 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.clock import FixedClock
+from tests.integration.stored_state import stored_seats
 
 
 @pytest.fixture
@@ -15,12 +16,8 @@ def event(create_event) -> dict:
 
 
 @pytest.fixture
-def booking(client, user_headers, event) -> dict:
-    response = client.post(
-        f"/api/events/{event['id']}/book", headers=user_headers, json={"tickets": 2}
-    )
-    assert response.status_code == 201
-    return response.json()
+def booking(book_tickets, user_headers, event) -> dict:
+    return book_tickets(event["id"], user_headers, tickets=2)
 
 
 def cancel(client, headers, booking_id: str):
@@ -30,11 +27,6 @@ def cancel(client, headers, booking_id: str):
 def stored_booking(db: Session, booking_id: str):
     query = text("SELECT status, cancelled_at FROM bookings WHERE id = :id")
     return db.execute(query, {"id": booking_id}).one()
-
-
-def stored_seats(db: Session, event_id: str) -> int:
-    query = text("SELECT seats_available FROM events WHERE id = :id")
-    return db.execute(query, {"id": event_id}).scalar_one()
 
 
 def test_CAN_01_owner_cancels_confirmed_booking_before_start(client, user_headers, booking):
@@ -120,12 +112,8 @@ def event_soon(create_event) -> dict:
 
 
 @pytest.fixture
-def booking_soon(client, user_headers, event_soon) -> dict:
-    response = client.post(
-        f"/api/events/{event_soon['id']}/book", headers=user_headers, json={"tickets": 2}
-    )
-    assert response.status_code == 201
-    return response.json()
+def booking_soon(book_tickets, user_headers, event_soon) -> dict:
+    return book_tickets(event_soon["id"], user_headers, tickets=2)
 
 
 def test_CAN_08_cancel_after_start_is_rejected_and_nothing_changes(

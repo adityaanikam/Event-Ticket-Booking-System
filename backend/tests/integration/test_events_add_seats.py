@@ -2,8 +2,8 @@ import uuid
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import text
-from sqlalchemy.orm import Session
+
+from tests.integration.stored_state import stored_seats
 
 
 @pytest.fixture
@@ -46,12 +46,6 @@ def test_AUTH_16_add_seats_is_admin_only(client, admin_headers, user_headers, ev
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "FORBIDDEN"
     assert stored(client, admin_headers, event["id"]) == event
-
-
-def stored_seats(db: Session, event_id: str) -> int:
-    """Read straight from the table: a started event no longer appears in GET /api/events."""
-    query = text("SELECT seats_available FROM events WHERE id = :id")
-    return db.execute(query, {"id": event_id}).scalar_one()
 
 
 @pytest.mark.parametrize(

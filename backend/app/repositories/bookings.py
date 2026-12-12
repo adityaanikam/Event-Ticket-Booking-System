@@ -4,7 +4,8 @@ from datetime import datetime
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.repositories.models import BOOKING_CANCELLED, BOOKING_CONFIRMED, Booking, Event
+from app.domain.bookings import BOOKING_CANCELLED, BOOKING_CONFIRMED
+from app.repositories.models import Booking, Event
 
 
 class BookingRepository:
