@@ -7,6 +7,7 @@ from app.domain.errors import (
     InsufficientSeatsError,
     InvalidTicketCountError,
 )
+from app.domain.events import ensure_not_started
 
 MIN_TICKETS = 1
 
@@ -42,4 +43,5 @@ def cancel_booking(status: str, tickets: int, starts_at: datetime, now: datetime
     """D-34: the booking becomes cancelled at the clock's now; D-36: its tickets go back."""
     if status == "cancelled":
         raise BookingAlreadyCancelledError
+    ensure_not_started(starts_at, now)  # D-10: no cancelling once now >= starts_at
     return Cancellation(status="cancelled", cancelled_at=now, seats_returned=tickets)
