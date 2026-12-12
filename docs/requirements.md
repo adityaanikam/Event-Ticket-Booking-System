@@ -441,6 +441,13 @@ Conventions:
 | UI-202 | A filter submit sends `GET /api/events/search` with the filters from `EventFilters` as URL-encoded query parameters of the same names, and the results replace the cards. "Retry" (UI-11) repeats the last search with the same filters. | `fe: DashboardPage › searches with the submitted filters` |
 | UI-203 | A response to an earlier search that arrives after a later search was started is ignored. | `fe: DashboardPage › ignores a late response from an older search` |
 | UI-204 | A signed-in user who opens `/` sees the `Header` and the `DashboardPage`. | `fe: App › signed-in user sees the events on /` |
+| UI-205 | Submitting the same filters again sends a new search. | `fe: DashboardPage › searches again for unchanged filters` |
+| UI-206 | While a later search is pending, the loading state replaces the earlier results (UI-11). | `fe: DashboardPage › shows loading during a new search` |
+| UI-207 | A failed search shows `messageForError` of the failure, so a `500` never shows the server's text (UI-89). | `fe: DashboardPage › shows the fixed message for a server error` |
+| UI-208 | Each card's state is judged at the time its results arrived, so an event that had started by then says "Started" (UI-191). | `fe: DashboardPage › marks a started event` |
+| UI-209 | `DashboardPage` shows the `Hero` (UI-194). | `fe: DashboardPage › shows the hero` |
+| UI-210 | While `EventFilters` is told a search is pending, the "Search" button is disabled and no submit of the form (a click, Enter, or a submit event fired directly on the form) calls `onSearch`. "Clear" stays enabled, so a slow search can be abandoned (UI-203). | `fe: EventFilters › blocks submit while pending` |
+| UI-211 | `DashboardPage` marks `EventFilters` pending from the start of any search, the first load and "Retry" included, until the latest search succeeds or fails. | `fe: DashboardPage › disables Search while a search is pending` |
 
 ### Error messages
 
