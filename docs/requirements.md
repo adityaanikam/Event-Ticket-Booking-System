@@ -318,6 +318,13 @@ Conventions:
 |----|-------------|------|
 | UI-68 | A `401` from any API call clears the token from `sessionStorage` and sends the user to login (D-55). | `fe: api client › any 401 logs the user out` |
 | UI-69 | Admin routes render only when the token's role is `admin`; anyone else is redirected away (D-04). | `fe: AdminRoute › only role admin gets in` |
+| UI-99 | `roleFromToken(token)` returns the token's `role` claim when it is `"admin"` or `"user"` (D-04). The browser never verifies the signature; the server enforces every rule (D-56). | `fe-unit: roleFromToken › returns admin or user` |
+| UI-100 | `roleFromToken(token)` returns `null` when the payload has no `role` claim or the role is neither `"admin"` nor `"user"`. | `fe-unit: roleFromToken › missing or unknown role is null` |
+| UI-101 | `roleFromToken(token)` returns `null` when the token is malformed: not three dot-separated segments, or a payload that is not base64url-encoded JSON. | `fe-unit: roleFromToken › malformed token is null` |
+| UI-102 | `roleFromToken` and `isTokenExpired` decode the payload as base64url: `-` and `_` are read as `+` and `/`, and missing `=` padding is accepted. | `fe-unit: token payload › decodes base64url without padding` |
+| UI-103 | `isTokenExpired(token, now)` returns `false` when the `exp` claim (seconds since the epoch) is after `now`. | `fe-unit: isTokenExpired › future exp is not expired` |
+| UI-104 | `isTokenExpired(token, now)` returns `true` when the `exp` claim is at or before `now` (same rule as the server, AUTH-14). | `fe-unit: isTokenExpired › exp at or before now is expired` |
+| UI-105 | `isTokenExpired(token, now)` returns `true` when the token is malformed or has no `exp` claim (fail closed). | `fe-unit: isTokenExpired › malformed or missing exp is expired` |
 
 ### Error messages
 
