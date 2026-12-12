@@ -238,6 +238,13 @@ Conventions:
 | UI-154 | On the login form, a field with an error has `aria-invalid="true"` and an `aria-describedby` pointing at the id of its message; a field without an error has neither attribute. | `fe: LoginPage › field errors are associated with their fields` |
 | UI-155 | A valid login submit sends one `POST /api/auth/login` through `request()` with the email trimmed and the password exactly as typed, surrounding spaces included. | `fe: LoginPage › sends trimmed email and untouched password` |
 | UI-156 | While the login request is pending, the "Log in" button is disabled, and a second click or Enter sends no second request. | `fe: LoginPage › duplicate submit sends one request` |
+| UI-157 | A failed login request shows `messageForError` of the failure in a `role="alert"` element placed before the form (UI-06, UI-84..UI-89). | `fe: LoginPage › failure message is an alert above the form` |
+| UI-158 | A `422 VALIDATION_ERROR` from login shows the server's message (UI-86). | `fe: LoginPage › validation error shows the server message` |
+| UI-159 | A `500 INTERNAL_ERROR` from login shows the fixed `INTERNAL_ERROR` message, never the server's text (UI-89, D-62). | `fe: LoginPage › internal error shows the fixed message` |
+| UI-160 | A network failure during login shows the network message (UI-88). | `fe: LoginPage › network failure shows the network message` |
+| UI-161 | After a failed login request the "Log in" button is enabled again (UI-156). | `fe: LoginPage › button is enabled again after a failure` |
+| UI-162 | Submitting the login form again clears the previous failure message. | `fe: LoginPage › resubmit clears the old failure message` |
+| UI-163 | When the session has expired (`sessionExpired` is `true`, UI-141), the login page shows the notice "Your session has expired. Please log in again." (`SESSION_EXPIRED_NOTICE`) in a `role="status"` element; otherwise no such notice is shown. | `fe: LoginPage › session-expired notice only after an expiry` |
 
 ### Dashboard, search and booking
 
