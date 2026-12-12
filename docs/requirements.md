@@ -292,6 +292,8 @@ Conventions:
 | UI-59 | The total updates live as the quantity changes, computed in integer cents and shown in INR (D-57, D-58). | `fe: BookingDialog › total follows quantity` |
 | UI-60 | Double-clicking Confirm, or pressing Enter twice, sends exactly one booking request. | `fe: BookingDialog › duplicate submit sends one request` |
 | UI-61 | A booking error is shown by its code: `INSUFFICIENT_SEATS` and `EVENT_ALREADY_STARTED` get their own messages; any other code shows the server's `message` (D-56). | `fe: BookingDialog › shows message for each error code` |
+| UI-79 | `canBook(event, quantity, now)` returns `{ ok: false, reason: 'EVENT_STARTED' }` when `now >= starts_at`, whatever the seat count or quantity (D-10, D-56). | `fe-unit: canBook › started event cannot be booked` |
+| UI-80 | `canBook(event, quantity, now)` returns `{ ok: false, reason: 'SOLD_OUT' }` when the event has not started and `seats_available` is `0` (D-11, D-56). | `fe-unit: canBook › sold out event cannot be booked` |
 
 ### My bookings
 
