@@ -30,9 +30,10 @@ def total_price(unit_price: Decimal, tickets: int) -> Decimal:
 @dataclass(frozen=True)
 class Cancellation:
     status: str
-    cancelled_at: datetime | None
+    cancelled_at: datetime
     seats_returned: int
 
 
 def cancel_booking(status: str, tickets: int, starts_at: datetime, now: datetime) -> Cancellation:
-    return Cancellation(status=status, cancelled_at=None, seats_returned=0)  # RED stub
+    """D-34: the booking becomes cancelled at the clock's now; D-36: its tickets go back."""
+    return Cancellation(status="cancelled", cancelled_at=now, seats_returned=tickets)
