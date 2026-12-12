@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { ApiRequestError, request } from '../api/client'
@@ -178,6 +178,25 @@ describe('LoginPage', () => {
     })
   })
 
+  it('UI-156 a submit event fired directly on the form while pending sends no second request', async () => {
+    let respond: (response: Response) => void = () => undefined
+    fetchMock.mockReturnValue(
+      new Promise<Response>((resolve) => {
+        respond = resolve
+      }),
+    )
+    renderLoginPage()
+    await submitLogin({ email: EMAIL, password: PASSWORD })
+
+    fireEvent.submit(present(present(screen.queryByLabelText('Email')).closest('form')))
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      respond(tokenResponse(accessToken()))
+      await Promise.resolve()
+    })
+  })
+
   it('UI-05 a successful login stores the token and lands on the dashboard', async () => {
     const token = accessToken()
     fetchMock.mockResolvedValue(tokenResponse(token))
@@ -296,5 +315,31 @@ describe('LoginPage', () => {
     })
 
     expect(present(screen.queryByRole('status')).textContent).toBe(SESSION_EXPIRED_NOTICE)
+  })
+
+  it('UI-164 a later submit that passes validation removes the old field messages and their attributes', async () => {
+    let respond: (response: Response) => void = () => undefined
+    fetchMock.mockReturnValue(
+      new Promise<Response>((resolve) => {
+        respond = resolve
+      }),
+    )
+    renderLoginPage()
+    await submitLogin({})
+    expect(screen.queryByText(ENTER_EMAIL)).not.toBeNull()
+
+    await submitLogin({ email: EMAIL, password: PASSWORD })
+
+    expect(screen.queryByText(ENTER_EMAIL)).toBeNull()
+    expect(screen.queryByText(ENTER_PASSWORD)).toBeNull()
+    for (const label of ['Email', 'Password']) {
+      const field = present(screen.queryByLabelText(label))
+      expect(field).not.toHaveAttribute('aria-invalid')
+      expect(field).not.toHaveAttribute('aria-describedby')
+    }
+    await act(async () => {
+      respond(tokenResponse(accessToken()))
+      await Promise.resolve()
+    })
   })
 })
