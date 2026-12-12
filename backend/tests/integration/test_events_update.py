@@ -404,3 +404,53 @@ def test_EVT_54_update_rejects_price_out_of_range_like_create(
 
     assert (response.status_code, error_code(response)) == (422, "VALIDATION_ERROR")
     assert stored_row(db, event["id"]) == before
+
+
+def booked_event(client, user_headers, create_event, original) -> dict:
+    event = create_event(original)
+    booked = client.post(
+        f"/api/events/{event['id']}/book", headers=user_headers, json={"tickets": 2}
+    )
+    assert booked.status_code == 201
+    return event
+
+
+def stored_bookings(db: Session, event_id: str):
+    query = text("SELECT id, status, tickets FROM bookings WHERE event_id = :id ORDER BY id")
+    return db.execute(query, {"id": event_id}).all()
+
+
+@pytest.mark.parametrize(
+    "offset",
+    [
+        pytest.param(timedelta(0), id="exactly_now"),
+        pytest.param(timedelta(seconds=-1), id="one_second_ago"),
+    ],
+)
+def test_EVT_60_update_start_time_with_bookings_requires_future(
+    client, admin_headers, user_headers, create_event, original, clock, db, offset
+):
+    event = booked_event(client, user_headers, create_event, original)
+    before = (stored_row(db, event["id"]), stored_bookings(db, event["id"]))
+    body = {**replacement(clock), "starts_at": (clock.now() + offset).isoformat()}
+
+    response = update(client, admin_headers, event["id"], body)
+
+    assert (response.status_code, error_code(response)) == (422, "EVENT_IN_PAST")
+    assert (stored_row(db, event["id"]), stored_bookings(db, event["id"])) == before
+
+
+def test_EVT_60_start_time_with_bookings_can_move_to_a_later_future_time(
+    client, admin_headers, user_headers, create_event, original, clock, db
+):
+    event = booked_event(client, user_headers, create_event, original)
+    bookings_before = stored_bookings(db, event["id"])
+    later = clock.now() + timedelta(days=30)
+
+    response = update(
+        client, admin_headers, event["id"], {**replacement(clock), "starts_at": later.isoformat()}
+    )
+
+    assert response.status_code == 200
+    assert stored_row(db, event["id"]).starts_at == later
+    assert stored_bookings(db, event["id"]) == bookings_before
