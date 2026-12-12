@@ -552,6 +552,20 @@ Conventions:
 | UI-245 | `AdminEventsPage` shows "Loading events…" in a `role="status"` element while the request is pending, and "No upcoming events" in that same element when there are none. Neither state shows a table. | `fe: AdminEventsPage › shows loading and empty states` |
 | UI-246 | A failed request shows `messageForError` of the failure in a `role="alert"` element, with a "Retry" button that sends the request again. | `fe: AdminEventsPage › shows the error and retries` |
 
+### Admin create and edit event
+
+Both forms are one `EventForm` in a `Dialog` on `AdminEventsPage`; the edit form of UI-43 is not a separate page. The backend has no `GET /api/events/{id}` (D-42 is not implemented), so the edit form is filled from the listed event. These rows add detail to UI-41, UI-42, UI-43, UI-46, UI-70 and UI-71.
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-247 | A "Create event" button opens a `Dialog` titled "Create event" with empty labelled fields "Code", "Name", "Venue", "Category", "Starts", "Price" and "Seats"; "Category" suggests `concert`, `conference`, `sports` and `theatre` but accepts any text (D-17). Each row has a button named "Edit {event name}" that opens a `Dialog` titled "Edit event" filled with that event's values, without a "Seats" field (D-23). | `fe: AdminEventsPage › opens the create and edit forms` |
+| UI-248 | "Code", "Name", "Venue" and "Category" are required after trimming and at most 20, 200, 200 and 50 characters (code points) after trimming (EVT-06, EVT-14, D-17, D-54). | `fe-unit: eventFieldErrors › text limits` |
+| UI-249 | "Price" is required, digits with at most two decimals, from `0` to `99999999.99`; "Seats" is required, a whole number from `0` to `100000`; "Starts" is required (EVT-11, EVT-12, EVT-13, D-20, D-21, D-51). Whether the start is in the future is left to the server (D-56). | `fe-unit: eventFieldErrors › price, seats and start` |
+| UI-250 | "Starts" is a date and time input in the browser's local time zone. It is sent as the same instant in UTC, ISO 8601 ending in `Z`, and the edit form shows the event's `starts_at` as local time (D-41, D-59, EVT-09). | `fe-unit: startsAt › converts between local input and UTC` |
+| UI-251 | A valid create sends one `POST /api/events` with the bearer token and the trimmed `event_code`, `name`, `venue`, `category`, `starts_at`, `ticket_price` as a 2-decimal string and `seats_available` as a number. A valid edit sends one `PUT /api/events/{id}` with the same fields except `seats_available` (D-22, D-23, D-38). Invalid input sends nothing and marks each wrong field with a message. | `fe: AdminEventsPage › sends create and edit requests` |
+| UI-252 | After a successful create or edit the `Dialog` closes and the page sends `GET /api/events` again; the table stays on screen while it reloads, and shows the server's values (D-45). | `fe: AdminEventsPage › reloads the list after saving` |
+| UI-253 | A failed create or edit keeps the `Dialog` open with what was typed and shows `messageForError` of the failure in a `role="alert"` element; `EVENT_CODE_TAKEN` is shown on the "Code" field instead (UI-42). | `fe: AdminEventsPage › keeps the form on a failed save` |
+
 ### Accessibility
 
 | ID | Requirement | Test |
