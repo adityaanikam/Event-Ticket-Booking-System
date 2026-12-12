@@ -1,8 +1,13 @@
 import { useId, useState, type SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { login } from '../api/auth'
+import { ApiRequestError } from '../api/client'
 import { useSession } from '../auth/useSession'
 import { validateLogin, type CredentialErrors } from '../domain/credentials'
+import { messageForError, type ApiFailure } from '../domain/errors'
+import { SESSION_EXPIRED_NOTICE } from '../domain/notices'
+
+const UNKNOWN_FAILURE: ApiFailure = { kind: 'api', code: 'UNKNOWN_ERROR' }
 
 function errorProps(error: string | undefined, messageId: string) {
   return error === undefined ? {} : { 'aria-invalid': true, 'aria-describedby': messageId }
@@ -13,7 +18,8 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<CredentialErrors>({})
   const [pending, setPending] = useState(false)
-  const { signIn } = useSession()
+  const [failureMessage, setFailureMessage] = useState<string | null>(null)
+  const { signIn, sessionExpired } = useSession()
   const navigate = useNavigate()
   const id = useId()
   const emailId = `${id}-email`
@@ -32,6 +38,7 @@ export function LoginPage() {
     if (!check.ok) {
       return
     }
+    setFailureMessage(null)
     setPending(true)
     void submitCredentials(email.trim(), password)
   }
@@ -41,7 +48,8 @@ export function LoginPage() {
       const { access_token } = await login(trimmedEmail, untouchedPassword)
       signIn(access_token)
       void navigate('/', { replace: true })
-    } catch {
+    } catch (error) {
+      setFailureMessage(messageForError(error instanceof ApiRequestError ? error.failure : UNKNOWN_FAILURE))
       setPending(false)
     }
   }
@@ -49,6 +57,8 @@ export function LoginPage() {
   return (
     <main>
       <h1>Log in</h1>
+      {sessionExpired && <p role="status">{SESSION_EXPIRED_NOTICE}</p>}
+      {failureMessage !== null && <p role="alert">{failureMessage}</p>}
       <form noValidate onSubmit={handleSubmit}>
         <div>
           <label htmlFor={emailId}>Email</label>
