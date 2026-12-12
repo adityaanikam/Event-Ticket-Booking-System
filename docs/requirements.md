@@ -388,6 +388,20 @@ Conventions:
 | UI-148 | When a `401` with code `UNAUTHORIZED` from `request()` ends the session while a protected page is shown, `ProtectedRoute` sends the user to login (UI-09, UI-68, UI-141). | `fe: ProtectedRoute › 401 UNAUTHORIZED on a protected page goes to login` |
 | UI-149 | `AdminRoute` sends a signed-out user (no role) to `/login` and never renders the admin page (fail closed). | `fe: AdminRoute › signed-out user goes to login` |
 
+### App shell
+
+`Header` is the navigation bar of the app shell. UI-07 (logout) is also specified on it.
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-179 | For a signed-in user, `Header` shows a navigation landmark named "Main" with a link "Events" to `/` and a link "My bookings" to `/bookings`, and a "Log out" button. | `fe: Header › signed-in user sees the main links and log out` |
+| UI-180 | `Header` shows a link "Admin" to `/admin` only when the role is `admin`; a user with role `user` does not get it. This is UX only, the server enforces the role (UI-40, D-56). | `fe: Header › admin link only for admins` |
+| UI-181 | For a signed-out user, `Header` shows no "Events", "My bookings" or "Admin" link and no "Log out" button. | `fe: Header › signed-out user gets no navigation` |
+| UI-182 | The link for the current page has `aria-current="page"`; the other links do not. On `/bookings`, "Events" is not marked current. | `fe: Header › marks only the current page` |
+| UI-183 | `App` serves the login page at `/login` and the register page at `/register`, both inside one session provider. | `fe: App › serves the login and register pages` |
+| UI-184 | A signed-out visitor who opens `/` is sent to the login page (UI-08). | `fe: App › signed-out visitor to / lands on login` |
+| UI-185 | A signed-in user who opens `/` stays there and sees the `Header`. The events list itself comes in a later slice. | `fe: App › signed-in user sees the header` |
+
 ### Error messages
 
 `messageForError(failure)` turns an API failure into one sentence for the user. `401` handling is not part of it (UI-68).
