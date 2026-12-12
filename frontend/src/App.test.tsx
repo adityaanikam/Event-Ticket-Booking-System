@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { App } from './App'
 import { SESSION_TOKEN_KEY } from './auth/session'
+import { jsonResponse, restoreFetch, stubFetch } from './test/fetchMock'
 import { buildToken } from './test/token'
 
 const ONE_HOUR_SECONDS = 3600
@@ -54,5 +55,34 @@ describe('App', () => {
 
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeNull()
     expect(heading('Log in')).toBeNull()
+  })
+
+  it('UI-204 a signed-in user on / sees the header and the events', async () => {
+    signIn()
+    stubFetch().mockResolvedValue(
+      jsonResponse(200, [
+        {
+          id: '1',
+          event_code: 'JAZZ',
+          name: 'Jazz Night',
+          venue: 'Prithvi Theatre',
+          category: 'Music',
+          starts_at: '2099-12-31T20:00:00Z',
+          ticket_price: '1500.00',
+          seats_available: 120,
+        },
+      ]),
+    )
+
+    try {
+      renderAppAt('/')
+
+      expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeNull()
+      await waitFor(() => {
+        expect(heading('Jazz Night')).not.toBeNull()
+      })
+    } finally {
+      restoreFetch()
+    }
   })
 })
