@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime, timedelta
+from decimal import Decimal
 
 import pytest
 from sqlalchemy import text
@@ -316,3 +317,32 @@ def test_EVT_06_update_removes_surrounding_spaces_before_storage(
         "Riverside Park",
         "festival",
     )
+
+
+@pytest.mark.parametrize("price", ["10.999", "0.001", "5.505"])
+def test_EVT_54_update_rejects_price_with_too_many_decimals_like_create(
+    client, admin_headers, create_event, original, clock, db, price
+):
+    event = create_event(original)
+    before = stored_row(db, event["id"])
+
+    response = update(
+        client, admin_headers, event["id"], {**replacement(clock), "ticket_price": price}
+    )
+
+    assert (response.status_code, error_code(response)) == (422, "VALIDATION_ERROR")
+    assert stored_row(db, event["id"]) == before
+
+
+@pytest.mark.parametrize("price", ["10", "10.5", "10.50", "0.00"])
+def test_EVT_54_update_accepts_price_with_up_to_two_decimals(
+    client, admin_headers, create_event, original, clock, db, price
+):
+    event = create_event(original)
+
+    response = update(
+        client, admin_headers, event["id"], {**replacement(clock), "ticket_price": price}
+    )
+
+    assert response.status_code == 200
+    assert stored_row(db, event["id"]).ticket_price == Decimal(price)

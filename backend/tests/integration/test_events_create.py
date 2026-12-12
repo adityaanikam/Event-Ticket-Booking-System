@@ -230,3 +230,26 @@ def test_EVT_06_surrounding_spaces_are_removed_before_storage(client, admin_head
         "City Arena",
         "concert",
     )
+
+
+TOO_MANY_DECIMALS = [pytest.param(price, id=price) for price in ("10.999", "0.001", "5.505")]
+VALID_PRICES = [pytest.param(price, id=price) for price in ("10", "10.5", "10.50", "0.00")]
+
+
+@pytest.mark.parametrize("price", TOO_MANY_DECIMALS)
+def test_EVT_12_price_with_too_many_decimals_is_rejected(
+    client, admin_headers, db: Session, price
+):
+    response = create_event(client, admin_headers, ticket_price=price)
+
+    assert_rejected_and_nothing_stored(response, db)
+
+
+@pytest.mark.parametrize("price", VALID_PRICES)  # 0.00 is allowed: free events (D-21)
+def test_EVT_12_price_with_up_to_two_decimals_is_accepted(
+    client, admin_headers, db: Session, price
+):
+    response = create_event(client, admin_headers, ticket_price=price)
+
+    assert response.status_code == 201
+    assert [event.ticket_price for event in stored_events(db)] == [Decimal(price)]
