@@ -1,5 +1,6 @@
 import uuid
 from datetime import timedelta
+from functools import partial
 
 import pytest
 
@@ -106,3 +107,19 @@ def test_EVT_74_add_seats_above_limit_is_rejected(
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
     assert stored_seats(db, event["id"]) == event["seats_available"]
+
+
+def test_EVT_75_add_seats_reopens_sold_out_event(
+    client, admin_headers, user_headers, create_event, db
+):
+    sold_out = create_event(seats_available=0)  # 0 seats is allowed (D-20)
+    book = partial(
+        client.post, f"/api/events/{sold_out['id']}/book", headers=user_headers, json={"tickets": 1}
+    )
+    assert book().json()["error"]["code"] == "INSUFFICIENT_SEATS"
+
+    added = add_seats(client, admin_headers, sold_out["id"], {"seats": 2})
+    booked = book()
+
+    assert (added.status_code, booked.status_code) == (200, 201)
+    assert stored_seats(db, sold_out["id"]) == 1

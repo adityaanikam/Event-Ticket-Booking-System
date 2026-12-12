@@ -61,3 +61,20 @@ def test_EVT_23_list_is_ordered_by_start_time(client, user_headers, events_at):
     events_at(THIRD=timedelta(days=3), FIRST=timedelta(hours=1), SECOND=timedelta(days=1))
 
     assert listed_codes(client, user_headers) == ["FIRST", "SECOND", "THIRD"]
+
+
+def test_EVT_24_sold_out_events_included(client, user_headers, create_event, book_tickets):
+    event = create_event(seats_available=1)
+    book_tickets(event["id"], user_headers, tickets=1)  # the last seat
+
+    response = client.get("/api/events", headers=user_headers)
+
+    assert response.status_code == 200
+    assert [(e["id"], e["seats_available"]) for e in response.json()] == [(event["id"], 0)]
+
+
+def test_EVT_26_list_requires_authentication(client):
+    response = client.get("/api/events")
+
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "UNAUTHORIZED"
