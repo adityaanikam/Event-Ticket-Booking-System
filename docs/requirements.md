@@ -513,6 +513,9 @@ Conventions:
 | UI-76 | Pressing Escape closes a dialog without taking its action. | `fe: Dialog › Escape closes without action` |
 | UI-77 | When a dialog closes, focus returns to the element that opened it. | `fe: Dialog › focus returns to opener` |
 | UI-78 | Every status (ticket state, booking status) has a text label, so it is never shown by colour alone. | `fe: StatusBadge › always renders a text label` |
+| UI-214 | An open `Dialog` is a modal dialog (`role="dialog"`, `aria-modal="true"`) named by its visible title, and it shows its content and a "Close" button that closes it. A closed `Dialog` renders nothing. The booking drawer is built on it. | `fe: Dialog › is a named modal with a Close button` |
+| UI-215 | When a `Dialog` opens, focus moves to its first focusable element (UI-75). | `fe: Dialog › focus moves inside on open` |
+| UI-216 | While a `Dialog` is open, the rest of the page is `inert`, so it cannot be clicked, focused or read by a screen reader; the dialog itself is not. Closing it removes `inert` again. | `fe: Dialog › makes the background inert while open` |
 
 ## 14. Process and deliverables (checked by review, not by code)
 
