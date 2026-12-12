@@ -4,7 +4,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router'
 import { App } from './App.tsx'
 import './index.css'
 
-const router = createBrowserRouter([{ path: '/', element: <App /> }])
+const router = createBrowserRouter([{ path: '*', element: <App /> }])
 
 const rootElement = document.getElementById('root')
 if (!rootElement) throw new Error('Missing #root element')

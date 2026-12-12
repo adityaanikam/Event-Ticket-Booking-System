@@ -4,6 +4,7 @@ import { login } from '../api/auth'
 import { ApiRequestError } from '../api/client'
 import { useSession } from '../auth/useSession'
 import { validateLogin, type CredentialErrors } from '../domain/credentials'
+import { formStyles } from '../components/formStyles'
 import { messageForError, type ApiFailure } from '../domain/errors'
 import { SESSION_EXPIRED_NOTICE } from '../domain/notices'
 
@@ -55,14 +56,15 @@ export function LoginPage() {
   }
 
   return (
-    <main>
-      <h1>Log in</h1>
-      {sessionExpired && <p role="status">{SESSION_EXPIRED_NOTICE}</p>}
-      {failureMessage !== null && <p role="alert">{failureMessage}</p>}
-      <form noValidate onSubmit={handleSubmit}>
-        <div>
+    <main className={formStyles.page}>
+      <h1 className={formStyles.title}>Log in</h1>
+      {sessionExpired && <p role="status" className={formStyles.notice}>{SESSION_EXPIRED_NOTICE}</p>}
+      {failureMessage !== null && <p role="alert" className={formStyles.notice}>{failureMessage}</p>}
+      <form noValidate onSubmit={handleSubmit} className={formStyles.form}>
+        <div className={formStyles.field}>
           <label htmlFor={emailId}>Email</label>
           <input
+            className={formStyles.input}
             id={emailId}
             type="email"
             autoComplete="email"
@@ -72,11 +74,12 @@ export function LoginPage() {
             }}
             {...errorProps(errors.email, emailErrorId)}
           />
-          {errors.email !== undefined && <p id={emailErrorId}>{errors.email}</p>}
+          {errors.email !== undefined && <p id={emailErrorId} className={formStyles.error}>{errors.email}</p>}
         </div>
-        <div>
+        <div className={formStyles.field}>
           <label htmlFor={passwordId}>Password</label>
           <input
+            className={formStyles.input}
             id={passwordId}
             type="password"
             autoComplete="current-password"
@@ -86,14 +89,14 @@ export function LoginPage() {
             }}
             {...errorProps(errors.password, passwordErrorId)}
           />
-          {errors.password !== undefined && <p id={passwordErrorId}>{errors.password}</p>}
+          {errors.password !== undefined && <p id={passwordErrorId} className={formStyles.error}>{errors.password}</p>}
         </div>
-        <button type="submit" disabled={pending}>
+        <button type="submit" disabled={pending} className={formStyles.button}>
           Log in
         </button>
       </form>
-      <p>
-        No account yet? <Link to="/register">Register</Link>
+      <p className={formStyles.footer}>
+        No account yet? <Link className={formStyles.link} to="/register">Register</Link>
       </p>
     </main>
   )

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { register } from '../api/auth'
 import { ApiRequestError } from '../api/client'
 import { validateRegistration, type CredentialErrors } from '../domain/credentials'
+import { formStyles } from '../components/formStyles'
 import { messageForError, type ApiFailure } from '../domain/errors'
 
 const UNKNOWN_FAILURE: ApiFailure = { kind: 'api', code: 'UNKNOWN_ERROR' }
@@ -51,13 +52,14 @@ export function RegisterPage() {
   }
 
   return (
-    <main>
-      <h1>Create an account</h1>
-      {failureMessage !== null && <p role="alert">{failureMessage}</p>}
-      <form noValidate onSubmit={handleSubmit}>
-        <div>
+    <main className={formStyles.page}>
+      <h1 className={formStyles.title}>Create an account</h1>
+      {failureMessage !== null && <p role="alert" className={formStyles.notice}>{failureMessage}</p>}
+      <form noValidate onSubmit={handleSubmit} className={formStyles.form}>
+        <div className={formStyles.field}>
           <label htmlFor={emailId}>Email</label>
           <input
+            className={formStyles.input}
             id={emailId}
             type="email"
             autoComplete="email"
@@ -67,11 +69,12 @@ export function RegisterPage() {
             }}
             {...errorProps(errors.email, emailErrorId)}
           />
-          {errors.email !== undefined && <p id={emailErrorId}>{errors.email}</p>}
+          {errors.email !== undefined && <p id={emailErrorId} className={formStyles.error}>{errors.email}</p>}
         </div>
-        <div>
+        <div className={formStyles.field}>
           <label htmlFor={passwordId}>Password</label>
           <input
+            className={formStyles.input}
             id={passwordId}
             type="password"
             autoComplete="new-password"
@@ -81,14 +84,14 @@ export function RegisterPage() {
             }}
             {...errorProps(errors.password, passwordErrorId)}
           />
-          {errors.password !== undefined && <p id={passwordErrorId}>{errors.password}</p>}
+          {errors.password !== undefined && <p id={passwordErrorId} className={formStyles.error}>{errors.password}</p>}
         </div>
-        <button type="submit" disabled={pending}>
+        <button type="submit" disabled={pending} className={formStyles.button}>
           Register
         </button>
       </form>
-      <p>
-        Already have an account? <Link to="/login">Log in</Link>
+      <p className={formStyles.footer}>
+        Already have an account? <Link className={formStyles.link} to="/login">Log in</Link>
       </p>
     </main>
   )
