@@ -448,6 +448,8 @@ Conventions:
 | UI-209 | `DashboardPage` shows the `Hero` (UI-194). | `fe: DashboardPage › shows the hero` |
 | UI-210 | While `EventFilters` is told a search is pending, the "Search" button is disabled and no submit of the form (a click, Enter, or a submit event fired directly on the form) calls `onSearch`. "Clear" stays enabled, so a slow search can be abandoned (UI-203). | `fe: EventFilters › blocks submit while pending` |
 | UI-211 | `DashboardPage` marks `EventFilters` pending from the start of any search, the first load and "Retry" included, until the latest search succeeds or fails. | `fe: DashboardPage › disables Search while a search is pending` |
+| UI-212 | When a search returns no events, "No upcoming events" appears in the same `role="status"` element that showed the loading message, so a screen reader announces it (UI-11). | `fe: DashboardPage › announces the empty result` |
+| UI-213 | "No upcoming events" is shown only when the latest search succeeded with no events, never beside results or an error (UI-11). | `fe: DashboardPage › shows the empty message only for an empty result` |
 
 ### Error messages
 
