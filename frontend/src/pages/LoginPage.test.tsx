@@ -1,12 +1,28 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { API_URL } from '../api/config'
+import { SESSION_TOKEN_KEY } from '../auth/session'
 import { SessionProvider } from '../auth/SessionProvider'
 import { ENTER_EMAIL, ENTER_PASSWORD } from '../domain/credentials'
-import { restoreFetch, stubFetch, type FetchMock } from '../test/fetchMock'
+import { jsonResponse, onlyFetchCall, restoreFetch, stubFetch, type FetchMock } from '../test/fetchMock'
+import { buildToken } from '../test/token'
 import { LoginPage } from './LoginPage'
 
 const WHITESPACE = '   '
+const DASHBOARD_MARKER = 'Dashboard page'
+const EMAIL = 'ada@example.com'
+const PASSWORD = 'correct horse'
+const ONE_HOUR_SECONDS = 3600
+
+function accessToken(): string {
+  const exp = Math.floor(Date.now() / 1000) + ONE_HOUR_SECONDS
+  return buildToken({ sub: '6f1c2d3e-0000-4000-8000-000000000001', role: 'user', exp })
+}
+
+function tokenResponse(token: string): Response {
+  return jsonResponse(200, { access_token: token, token_type: 'bearer' })
+}
 
 let fetchMock: FetchMock
 
@@ -21,7 +37,10 @@ function renderLoginPage() {
   render(
     <SessionProvider>
       <MemoryRouter initialEntries={['/login']}>
-        <LoginPage />
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/" element={<p>{DASHBOARD_MARKER}</p>} />
+        </Routes>
       </MemoryRouter>
     </SessionProvider>,
   )
@@ -96,5 +115,54 @@ describe('LoginPage', () => {
     const password = present(screen.queryByLabelText('Password'))
     expect(password).not.toHaveAttribute('aria-invalid')
     expect(password).not.toHaveAttribute('aria-describedby')
+  })
+
+  it('UI-155 a valid submit sends one POST /api/auth/login with the email trimmed and the password untouched', async () => {
+    fetchMock.mockResolvedValue(tokenResponse(accessToken()))
+    renderLoginPage()
+
+    await submitLogin({ email: `  ${EMAIL}  `, password: `  ${PASSWORD}  ` })
+
+    const { url, init } = onlyFetchCall(fetchMock)
+    expect(url).toBe(`${API_URL}/api/auth/login`)
+    expect(init.method).toBe('POST')
+    expect(typeof init.body).toBe('string')
+    expect(JSON.parse(init.body as string)).toEqual({ email: EMAIL, password: `  ${PASSWORD}  ` })
+  })
+
+  it('UI-156 while the request is pending the button is disabled and a second click or Enter sends nothing', async () => {
+    let respond: (response: Response) => void = () => undefined
+    fetchMock.mockReturnValue(
+      new Promise<Response>((resolve) => {
+        respond = resolve
+      }),
+    )
+    renderLoginPage()
+    await submitLogin({ email: EMAIL, password: PASSWORD })
+    const user = userEvent.setup()
+
+    const button = present(screen.queryByRole('button', { name: 'Log in' }))
+    expect(button).toBeDisabled()
+    await user.click(button)
+    await user.type(present(screen.queryByLabelText('Password')), '{Enter}')
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      respond(tokenResponse(accessToken()))
+      await Promise.resolve()
+    })
+  })
+
+  it('UI-05 a successful login stores the token and lands on the dashboard', async () => {
+    const token = accessToken()
+    fetchMock.mockResolvedValue(tokenResponse(token))
+    renderLoginPage()
+
+    await submitLogin({ email: EMAIL, password: PASSWORD })
+
+    await waitFor(() => {
+      expect(screen.queryByText(DASHBOARD_MARKER)).not.toBeNull()
+    })
+    expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).toBe(token)
   })
 })
