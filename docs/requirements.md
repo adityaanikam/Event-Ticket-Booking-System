@@ -565,6 +565,19 @@ Both forms are one `EventForm` in a `Dialog` on `AdminEventsPage`; the edit form
 | UI-251 | A valid create sends one `POST /api/events` with the bearer token and the trimmed `event_code`, `name`, `venue`, `category`, `starts_at`, `ticket_price` as a 2-decimal string and `seats_available` as a number. A valid edit sends one `PUT /api/events/{id}` with the same fields except `seats_available` (D-22, D-23, D-38). Invalid input sends nothing and marks each wrong field with a message. | `fe: AdminEventsPage › sends create and edit requests` |
 | UI-252 | After a successful create or edit the `Dialog` closes and the page sends `GET /api/events` again; the table stays on screen while it reloads, and shows the server's values (D-45). | `fe: AdminEventsPage › reloads the list after saving` |
 | UI-253 | A failed create or edit keeps the `Dialog` open with what was typed and shows `messageForError` of the failure in a `role="alert"` element; `EVENT_CODE_TAKEN` is shown on the "Code" field instead (UI-42). | `fe: AdminEventsPage › keeps the form on a failed save` |
+| UI-254 | A save that succeeds after its `Dialog` was closed still reloads the list, and does not close a form opened since. | `fe: AdminEventsPage › a late save leaves a newer form open` |
+
+### Admin add seats and delete
+
+Both start from buttons on the event's row and use a `Dialog`. These rows add detail to UI-44, UI-45, UI-46, UI-72, UI-73 and UI-74.
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-255 | "Seats to add" accepts a whole number from `1` to `10000`; anything else, empty included, is marked with a message and sends nothing (EVT-71, EVT-74, D-27). | `fe-unit: seatsToAddError › accepts 1 to 10000` |
+| UI-256 | A button named "Add seats to {event name}" opens a `Dialog` titled "Add seats" whose "Add seats" button sends one `POST /api/events/{id}/add-seats` with the bearer token and `{"seats": n}`, `n` a number. A button named "Delete {event name}" opens a `Dialog` titled "Delete event" that names the event; only its "Delete" button sends `DELETE /api/events/{id}`, and closing it sends nothing (D-44). | `fe: AdminEventsPage › sends add seats and delete requests` |
+| UI-257 | After a success the `Dialog` closes and the list is loaded again (D-45). Before that reload answers, the row already shows the `seats_available` of the add-seats response, and a deleted event's row is already gone. A late success does not close a `Dialog` opened since. | `fe: AdminEventsPage › updates the list after add seats and delete` |
+| UI-258 | A failed add-seats or delete keeps its `Dialog` open with `messageForError` of the failure in a `role="alert"` element, and loads the list again, as a failed cancel does (UI-35, D-45). For `EVENT_HAS_BOOKINGS` that is the server's "The event has bookings and cannot be deleted." | `fe: AdminEventsPage › shows a failed add seats or delete` |
+| UI-259 | While an add-seats or delete request for an event is in flight, its submit button is disabled, also after the `Dialog` is closed and opened again, so seats are not added twice (UI-46, UI-227). | `fe: AdminEventsPage › sends one request while one is in flight` |
 
 ### Accessibility
 
