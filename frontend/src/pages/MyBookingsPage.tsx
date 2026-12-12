@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { request } from '../api/client'
 import { getToken } from '../auth/session'
 import { BookingRow } from '../components/BookingRow'
@@ -51,6 +51,7 @@ function useMyBookings() {
 
   return {
     outcome,
+    refreshes,
     refresh: () => {
       setRefreshes((count) => count + 1)
     },
@@ -116,12 +117,26 @@ function Bookings({ outcome, onRefresh }: { outcome: Outcome | null; onRefresh: 
   return <FilteredBookings bookings={outcome.bookings} receivedAt={outcome.receivedAt} onRefresh={onRefresh} />
 }
 
+// A booking can leave the filtered list while it has focus, so the page heading takes it (UI-269).
+function useFocusWhenLost(outcome: Outcome | null, refreshes: number) {
+  const headingRef = useRef<HTMLHeadingElement>(null)
+
+  useEffect(() => {
+    if (refreshes > 0 && document.activeElement === document.body) {
+      headingRef.current?.focus()
+    }
+  }, [outcome, refreshes])
+
+  return headingRef
+}
+
 export function MyBookingsPage() {
-  const { outcome, refresh } = useMyBookings()
+  const { outcome, refreshes, refresh } = useMyBookings()
+  const headingRef = useFocusWhenLost(outcome, refreshes)
 
   return (
     <MainContent className="mx-auto w-full max-w-3xl px-4 py-6">
-      <h1 className={formStyles.pageTitle}>My bookings</h1>
+      <h1 ref={headingRef} tabIndex={-1} className={formStyles.pageTitle}>My bookings</h1>
       <Bookings outcome={outcome} onRefresh={refresh} />
     </MainContent>
   )
