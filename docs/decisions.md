@@ -22,6 +22,13 @@ Where `CLAUDE.md` already assumes an answer, the entry says so, so the two files
 - **Trade-off:** A is less code and fewer tests; B is more tests and more user friction for little real security gain.
 - **Decision:** A — at least 8 characters, hashed with bcrypt (2026-12-12)
 
+### D-50 Is there a maximum password length?
+bcrypt only uses the first 72 bytes, and the bcrypt library raises an error above that (backend review, item 5).
+- **A. At most 72 bytes (UTF-8): register returns `422 VALIDATION_ERROR`; login returns `401 INVALID_CREDENTIALS`.**
+- **B. No limit; pre-hash long passwords before bcrypt.**
+- **Trade-off:** A is simple and never silently ignores characters; B allows any length but adds a custom hashing scheme.
+- **Decision:** A — at most 72 bytes; register `422`, login `401 INVALID_CREDENTIALS` (2026-12-12)
+
 ### D-03 How does someone become an admin?
 - **A. Seeded: only through a seed command / CLI / env vars.** Registration always creates normal users and ignores any role field.
 - **B. Register with an admin flag protected by a secret (e.g. `ADMIN_INVITE_CODE`).**
@@ -154,6 +161,12 @@ The brief does not list one, but the edit form and booking dialog need one event
 - **Trade-off:** A supports creating an event first and adding seats later; B avoids 0-seat initial events.
 - **Decision:** A (2026-12-12)
 
+### D-51 Is there an upper limit on seats when creating an event?
+- **A. Yes: `seats_available` at most 100,000 (`422 VALIDATION_ERROR` above). Add-seats stays at most 10,000 per request (D-27).**
+- **B. Only the database integer limit.**
+- **Trade-off:** A turns absurd values into a clear `422` instead of a database error; B is simpler.
+- **Decision:** A — at most 100,000 on create; add-seats at most 10,000 per request (2026-12-12)
+
 ### D-21 Can the ticket price be 0?
 - **A. Yes (free events allowed, `>= 0.00` in `NUMERIC(10,2)`).**
 - **B. No, price must be > 0.**
@@ -172,6 +185,13 @@ The brief does not list one, but the edit form and booking dialog need one event
 - **B. Ignore silently.**
 - **Trade-off:** A prevents silent mistakes where an admin thinks `PUT` updated `seats_available`; B is more permissive on unknown fields.
 - **Decision:** A — `seats_available` cannot be changed via `PUT` (only booking, cancelling, and add-seats); reject disallowed fields with `422` (2026-12-12)
+
+### D-52 Which request bodies reject unknown fields?
+D-23 rejects disallowed fields; AUTH-08 says a role field on register is ignored (backend review, item 7).
+- **A. Register keeps ignoring unknown fields (AUTH-08); every other request body rejects them with `422 VALIDATION_ERROR`.**
+- **B. Every request body, register included, rejects unknown fields.**
+- **Trade-off:** A keeps AUTH-08 as written; B is uniform but changes the register contract.
+- **Decision:** A — register ignores unknown fields; all other bodies reject them with `422` (2026-12-12)
 
 ### D-24 Can an event be updated after it has started?
 - **A. No: `409 EVENT_ALREADY_STARTED`.**
@@ -234,6 +254,12 @@ The brief does not list one, but the edit form and booking dialog need one event
 - **B. Separate `422 INVALID_TICKET_COUNT` for `< 1`.**
 - **Trade-off:** A keeps validation errors under `422 VALIDATION_ERROR` and seat shortages under `409 INSUFFICIENT_SEATS`; B splits validation codes.
 - **Decision:** A — `StrictInt` (>= 1) -> `422 VALIDATION_ERROR`; > available seats -> `409 INSUFFICIENT_SEATS` (2026-12-12)
+
+### D-53 What if a booking's total price does not fit `NUMERIC(10,2)`?
+- **A. Reject with `422 VALIDATION_ERROR`; nothing changes.**
+- **B. Let the database error surface.**
+- **Trade-off:** A gives a clear validation error; B returns `500`.
+- **Decision:** A — `422 VALIDATION_ERROR` (2026-12-12)
 
 ### D-33 What does a user get when cancelling someone else's booking?
 - **A. `403 FORBIDDEN`, nothing changes.**
