@@ -1,13 +1,41 @@
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { API_URL } from '../api/config'
+import { SESSION_TOKEN_KEY } from '../auth/session'
 import { SessionProvider } from '../auth/SessionProvider'
 import { ENTER_EMAIL, ENTER_PASSWORD, PASSWORD_TOO_LONG, PASSWORD_TOO_SHORT } from '../domain/credentials'
-import { restoreFetch, stubFetch, type FetchMock } from '../test/fetchMock'
+import { jsonResponse, onlyFetchCall, restoreFetch, stubFetch, type FetchMock } from '../test/fetchMock'
 import { RegisterPage } from './RegisterPage'
 
 const VALID_EMAIL = 'ada@example.com'
 const SUBMIT_BUTTON = 'Register'
+const LOGIN_MARKER = 'Login page'
+const PASSWORD_WITH_SPACES = '  correct horse  '
+
+function createdResponse(): Response {
+  return jsonResponse(201, { id: '6f1c2d3e-0000-4000-8000-000000000001', email: VALID_EMAIL, is_admin: false })
+}
+
+/** Makes fetch hang until the returned function is called with a response. */
+function holdResponse(): (response: Response) => void {
+  let respond: (response: Response) => void = () => undefined
+  fetchMock.mockReturnValue(
+    new Promise<Response>((resolve) => {
+      respond = resolve
+    }),
+  )
+  return (response) => {
+    respond(response)
+  }
+}
+
+async function release(respond: (response: Response) => void): Promise<void> {
+  await act(async () => {
+    respond(createdResponse())
+    await Promise.resolve()
+  })
+}
 
 let fetchMock: FetchMock
 
@@ -22,7 +50,10 @@ function renderRegisterPage() {
   render(
     <SessionProvider>
       <MemoryRouter initialEntries={['/register']}>
-        <RegisterPage />
+        <Routes>
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/login" element={<p>{LOGIN_MARKER}</p>} />
+        </Routes>
       </MemoryRouter>
     </SessionProvider>,
   )
@@ -114,5 +145,56 @@ describe('RegisterPage', () => {
 
     expect(screen.queryByText(ENTER_EMAIL)).not.toBeNull()
     expect(screen.queryByText(PASSWORD_TOO_SHORT)).toBeNull()
+  })
+
+  it('UI-170 a valid submit sends one POST /api/auth/register with the email trimmed and the password untouched', async () => {
+    fetchMock.mockResolvedValue(createdResponse())
+    renderRegisterPage()
+
+    await submitRegistration({ email: `  ${VALID_EMAIL}  `, password: PASSWORD_WITH_SPACES })
+
+    const { url, init } = onlyFetchCall(fetchMock)
+    expect(url).toBe(`${API_URL}/api/auth/register`)
+    expect(init.method).toBe('POST')
+    expect(typeof init.body).toBe('string')
+    expect(JSON.parse(init.body as string)).toEqual({ email: VALID_EMAIL, password: PASSWORD_WITH_SPACES })
+  })
+
+  it('UI-171 while the request is pending the button is disabled and a second click or Enter sends nothing', async () => {
+    const respond = holdResponse()
+    renderRegisterPage()
+    await submitRegistration({ email: VALID_EMAIL, password: PASSWORD_WITH_SPACES })
+    const user = userEvent.setup()
+
+    const button = present(screen.queryByRole('button', { name: SUBMIT_BUTTON }))
+    expect(button).toBeDisabled()
+    await user.click(button)
+    await user.type(present(screen.queryByLabelText('Password')), '{Enter}')
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    await release(respond)
+  })
+
+  it('UI-171 a submit event fired directly on the form while pending sends no second request', async () => {
+    const respond = holdResponse()
+    renderRegisterPage()
+    await submitRegistration({ email: VALID_EMAIL, password: PASSWORD_WITH_SPACES })
+
+    fireEvent.submit(present(present(screen.queryByLabelText('Email')).closest('form')))
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    await release(respond)
+  })
+
+  it('UI-03 a successful registration goes to the login page without signing in', async () => {
+    fetchMock.mockResolvedValue(createdResponse())
+    renderRegisterPage()
+
+    await submitRegistration({ email: VALID_EMAIL, password: PASSWORD_WITH_SPACES })
+
+    await waitFor(() => {
+      expect(screen.queryByText(LOGIN_MARKER)).not.toBeNull()
+    })
+    expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).toBeNull()
   })
 })
