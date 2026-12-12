@@ -111,3 +111,41 @@ def test_CAN_07_second_cancel_is_rejected_and_seats_are_unchanged(
     )
     assert tuple(stored_booking(db, booking["id"])) == ("cancelled", first_cancelled_at)
     assert stored_seats(db, event["id"]) == 100
+
+
+@pytest.fixture
+def event_soon(create_event) -> dict:
+    return create_event(starts_in=timedelta(minutes=30))  # reachable within the token lifetime
+
+
+@pytest.fixture
+def booking_soon(client, user_headers, event_soon) -> dict:
+    response = client.post(
+        f"/api/events/{event_soon['id']}/book", headers=user_headers, json={"tickets": 2}
+    )
+    assert response.status_code == 201
+    return response.json()
+
+
+def test_CAN_08_cancel_after_start_is_rejected_and_nothing_changes(
+    client, user_headers, event_soon, booking_soon, db: Session, clock: FixedClock
+):
+    clock.advance(timedelta(minutes=30, seconds=1))
+
+    response = cancel(client, user_headers, booking_soon["id"])
+
+    assert_rejected_and_nothing_changed(
+        response, 409, "EVENT_ALREADY_STARTED", db, booking_soon, event_soon
+    )
+
+
+def test_CAN_09_cancel_at_start_time_is_rejected(
+    client, user_headers, event_soon, booking_soon, db: Session, clock: FixedClock
+):
+    clock.advance(timedelta(minutes=30))
+
+    response = cancel(client, user_headers, booking_soon["id"])
+
+    assert_rejected_and_nothing_changed(
+        response, 409, "EVENT_ALREADY_STARTED", db, booking_soon, event_soon
+    )
