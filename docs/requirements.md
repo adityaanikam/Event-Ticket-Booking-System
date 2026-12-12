@@ -378,6 +378,10 @@ Conventions:
 | UI-234 | The "Cancel" button of a `BookingRow` opens a `Dialog` (UI-214) titled "Cancel booking?" that names the event and the ticket count, with the buttons "Yes, cancel" and "Keep booking". "Keep booking", "Close" and Escape dismiss it (UI-66). "Yes, cancel" closes it. | `fe: BookingRow › asks to confirm the cancel` |
 | UI-235 | Confirming sends one `POST /api/bookings/{booking id}/cancel` with the stored bearer token and no body. When the server answers, success or error, `BookingRow` asks for the bookings to be reloaded (D-45). "Cancel" is disabled from confirming until an error answer arrives; after a success it stays disabled until the reloaded booking replaces it. An error is shown with `messageForError` as an alert in that row. | `fe: BookingRow › sends the cancel request` |
 | UI-236 | `MyBookingsPage` lists each booking as a `BookingRow`, judging `canCancel` at the time the bookings arrived. A reload asked for by a row sends `GET /api/bookings/me` again and replaces the list without showing the loading state, keeping the chosen filter. | `fe: MyBookingsPage › reloads after a cancel` |
+| UI-237 | Confirming a cancel again after a failure removes the earlier error message from the row. | `fe: BookingRow › retry clears the old error` |
+| UI-238 | A reload response that arrives after the response to a later reload is ignored, so a cancelled booking does not show as confirmed again. | `fe: MyBookingsPage › ignores a late reload` |
+| UI-239 | A booking of one ticket reads "1 ticket", on the row and in the confirm dialog; any other count reads "N tickets". | `fe: BookingRow › says 1 ticket` |
+| UI-240 | The "VOID" mark of a cancelled booking (UI-67) is drawn in the theme's vermilion (the `vermilion` colour in `index.css`, which reserves it for this). The colour only adds emphasis: the word "VOID" and the status "Cancelled" say it without colour (UI-78). | `fe: BookingRow › VOID is vermilion` |
 
 ### Session
 
