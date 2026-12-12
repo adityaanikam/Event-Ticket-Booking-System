@@ -69,7 +69,8 @@ class EventUpdateRequest(BaseModel):
 class EventCreateRequest(EventUpdateRequest):
     """The editable fields plus the initial seats, which only create may set (D-23)."""
 
-    seats_available: StrictInt = Field(ge=0)  # D-20; CLAUDE.md: integers are strict
+    # D-20: 0 is allowed; D-51: at most 100,000. CLAUDE.md: integers are strict.
+    seats_available: StrictInt = Field(ge=0, le=100_000)
 
 
 class AddSeatsRequest(BaseModel):
