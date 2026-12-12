@@ -2,13 +2,13 @@ import uuid
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, status
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import AfterValidator, BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
 from app.clock import Clock
 from app.config import Settings
 from app.dependencies import get_app_settings, get_clock, get_session
-from app.domain.users import MIN_PASSWORD_LENGTH
+from app.domain.users import MAX_PASSWORD_BYTES, MIN_PASSWORD_LENGTH, fits_bcrypt
 from app.services.authentication import log_in
 from app.services.registration import register_user
 
@@ -17,9 +17,17 @@ router = APIRouter(prefix="/auth")
 SessionDep = Annotated[Session, Depends(get_session)]
 
 
+def _at_most_72_bytes(password: str) -> str:
+    if not fits_bcrypt(password):
+        raise ValueError(f"must be at most {MAX_PASSWORD_BYTES} bytes in UTF-8")
+    return password
+
+
 class RegisterRequest(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=MIN_PASSWORD_LENGTH)
+    password: Annotated[str, AfterValidator(_at_most_72_bytes)] = Field(
+        min_length=MIN_PASSWORD_LENGTH
+    )
 
 
 class UserResponse(BaseModel):
