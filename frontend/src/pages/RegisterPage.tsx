@@ -1,7 +1,11 @@
 import { useId, useState, type SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { register } from '../api/auth'
+import { ApiRequestError } from '../api/client'
 import { validateRegistration, type CredentialErrors } from '../domain/credentials'
+import { messageForError, type ApiFailure } from '../domain/errors'
+
+const UNKNOWN_FAILURE: ApiFailure = { kind: 'api', code: 'UNKNOWN_ERROR' }
 
 function errorProps(error: string | undefined, messageId: string) {
   return error === undefined ? {} : { 'aria-invalid': true, 'aria-describedby': messageId }
@@ -12,6 +16,7 @@ export function RegisterPage() {
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<CredentialErrors>({})
   const [pending, setPending] = useState(false)
+  const [failureMessage, setFailureMessage] = useState<string | null>(null)
   const navigate = useNavigate()
   const id = useId()
   const emailId = `${id}-email`
@@ -30,6 +35,7 @@ export function RegisterPage() {
     if (!check.ok) {
       return
     }
+    setFailureMessage(null)
     setPending(true)
     void submitRegistration(email.trim(), password)
   }
@@ -38,7 +44,8 @@ export function RegisterPage() {
     try {
       await register(trimmedEmail, untouchedPassword)
       void navigate('/login', { replace: true })
-    } catch {
+    } catch (error) {
+      setFailureMessage(messageForError(error instanceof ApiRequestError ? error.failure : UNKNOWN_FAILURE))
       setPending(false)
     }
   }
@@ -46,6 +53,7 @@ export function RegisterPage() {
   return (
     <main>
       <h1>Create an account</h1>
+      {failureMessage !== null && <p role="alert">{failureMessage}</p>}
       <form noValidate onSubmit={handleSubmit}>
         <div>
           <label htmlFor={emailId}>Email</label>
