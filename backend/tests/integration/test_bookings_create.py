@@ -138,6 +138,22 @@ def test_BKG_11_booking_started_event_is_rejected_and_seats_are_unchanged(
     assert_rejected_and_nothing_changed(response, 409, "EVENT_ALREADY_STARTED", db, event["id"])
 
 
+def test_BKG_13_error_precedence_started_vs_insufficient_seats(
+    client, user_headers, create_event, db: Session, clock: FixedClock
+):
+    event = create_event(starts_in=timedelta(minutes=30), seats_available=1)
+    clock.advance(timedelta(minutes=31))  # started, within the 60-minute token lifetime
+
+    response = book(client, user_headers, event["id"], tickets=2)  # and 1 seat < 2 tickets
+
+    assert (response.status_code, response.json()["error"]["code"]) == (
+        409,
+        "EVENT_ALREADY_STARTED",
+    )
+    assert stored_seats(db, event["id"]) == 1
+    assert stored_bookings(db) == []
+
+
 def test_BKG_12_event_starting_now_cannot_be_booked(
     client, user_headers, create_event, db: Session, clock: FixedClock
 ):
