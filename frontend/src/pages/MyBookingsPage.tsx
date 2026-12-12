@@ -3,7 +3,9 @@ import { request } from '../api/client'
 import { getToken } from '../auth/session'
 import { BookingRow } from '../components/BookingRow'
 import type { BookingTicketBooking } from '../components/BookingTicket'
+import { formStyles } from '../components/formStyles'
 import { messageForThrown } from '../components/messageForThrown'
+import { MainContent } from '../components/skipToContent'
 import { filterBookings, type BookingFilter } from '../domain/booking'
 
 type MyBooking = BookingTicketBooking & { id: string }
@@ -118,8 +120,9 @@ export function MyBookingsPage() {
   const { outcome, refresh } = useMyBookings()
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-6">
+    <MainContent className="mx-auto w-full max-w-3xl px-4 py-6">
+      <h1 className={formStyles.pageTitle}>My bookings</h1>
       <Bookings outcome={outcome} onRefresh={refresh} />
-    </main>
+    </MainContent>
   )
 }

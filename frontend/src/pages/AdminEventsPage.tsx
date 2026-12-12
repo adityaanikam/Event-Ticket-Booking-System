@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { request } from '../api/client'
 import { getToken } from '../auth/session'
 import { AddSeatsDialog } from '../components/AddSeatsDialog'
@@ -8,6 +8,7 @@ import { Dialog } from '../components/Dialog'
 import { EventForm } from '../components/EventForm'
 import { formStyles } from '../components/formStyles'
 import { messageForThrown } from '../components/messageForThrown'
+import { MainContent } from '../components/skipToContent'
 
 type Outcome = { events: AdminEvent[] } | { failureMessage: string }
 
@@ -116,9 +117,31 @@ function useRowActions() {
   }
 }
 
+// A deleted row takes the button that opened its dialog with it, so focus needs somewhere else to go (UI-265).
+function useFocusAfterDelete() {
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const [deletions, setDeletions] = useState(0)
+
+  // An effect, so it runs once the dialog has closed and the page is no longer inert.
+  useEffect(() => {
+    // Only focus that was lost: a late answer must not pull it away from something else.
+    if (deletions > 0 && document.activeElement === document.body) {
+      headingRef.current?.focus()
+    }
+  }, [deletions])
+
+  return {
+    headingRef,
+    deleted: () => {
+      setDeletions((count) => count + 1)
+    },
+  }
+}
+
 export function AdminEventsPage() {
   const { outcome, change, retry, refresh } = useAdminEvents()
   const rowActions = useRowActions()
+  const { headingRef, deleted } = useFocusAfterDelete()
   const [editor, setEditor] = useState<Editor | null>(null)
 
   function close() {
@@ -126,7 +149,10 @@ export function AdminEventsPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-6">
+    <MainContent className="mx-auto w-full max-w-5xl px-4 py-6">
+      <h1 ref={headingRef} tabIndex={-1} className={formStyles.pageTitle}>
+        Manage events
+      </h1>
       <button
         type="button"
         className={`mb-4 ${formStyles.button}`}
@@ -176,6 +202,7 @@ export function AdminEventsPage() {
             onDeleted={() => {
               change((events) => events.filter((event) => event.id !== action.event.id))
               rowActions.close(key)
+              deleted()
               refresh()
             }}
           />
@@ -195,6 +222,6 @@ export function AdminEventsPage() {
           }}
         />
       </Dialog>
-    </main>
+    </MainContent>
   )
 }

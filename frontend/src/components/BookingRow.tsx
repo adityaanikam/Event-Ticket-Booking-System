@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { request } from '../api/client'
 import { getToken } from '../auth/session'
 import { canCancel } from '../domain/booking'
@@ -46,13 +46,21 @@ function useCancel(bookingId: string, onRefresh: () => void) {
 export function BookingRow({ booking, now, onRefresh }: BookingRowProps) {
   const [confirming, setConfirming] = useState(false)
   const { pending, failureMessage, cancel } = useCancel(booking.id, onRefresh)
+  const headingRef = useRef<HTMLHeadingElement>(null)
   const close = () => {
     setConfirming(false)
   }
 
+  // The dialog cannot give focus back to a disabled "Cancel" button, so the heading takes it (UI-266).
+  useEffect(() => {
+    if (pending) {
+      headingRef.current?.focus()
+    }
+  }, [pending])
+
   return (
     <div className="flex flex-col gap-2">
-      <BookingTicket booking={booking} />
+      <BookingTicket booking={booking} headingRef={headingRef} />
       {failureMessage !== null && <p role="alert" className={formStyles.notice}>{failureMessage}</p>}
       {canCancel(booking, now) && (
         <button
