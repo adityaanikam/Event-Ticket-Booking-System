@@ -94,3 +94,41 @@ def test_EVT_76_add_seats_and_bookings_in_parallel_lose_no_update(
         stored_bookings = session.scalar(select(func.count()).select_from(Booking))
     assert final_seats == INITIAL_SEATS + added * SEATS_PER_ADDITION - booked
     assert stored_bookings == booked
+
+
+PARALLEL_CREATES = 10
+
+
+def test_EVT_05_concurrent_creates_with_same_code_create_only_one_event(
+    app: FastAPI,
+    committed_db: sessionmaker[Session],
+    clock: FixedClock,
+    test_settings: Settings,
+):
+    with committed_db() as session:
+        seed_admin(session, "admin@example.com", PASSWORD, test_settings.bcrypt_rounds)
+    admin = bearer(app, "admin@example.com")
+    body = {
+        "event_code": "SAME-CODE",
+        "name": "Rock Night",
+        "venue": "City Arena",
+        "category": "concert",
+        "starts_at": (clock.now() + timedelta(days=10)).isoformat(),
+        "ticket_price": "25.00",
+        "seats_available": 100,
+    }
+    start_together = threading.Barrier(PARALLEL_CREATES)
+
+    def create(_: int) -> tuple[int, str | None]:
+        # A server error comes back as a 500 response instead of crashing the worker thread.
+        with TestClient(app, raise_server_exceptions=False) as client:
+            start_together.wait()
+            response = client.post("/api/events", headers=admin, json=body)
+        return response.status_code, response.json().get("error", {}).get("code")
+
+    with ThreadPoolExecutor(max_workers=PARALLEL_CREATES) as pool:
+        outcomes = sorted(pool.map(create, range(PARALLEL_CREATES)), key=lambda o: o[0])
+
+    assert outcomes == [(201, None)] + [(409, "EVENT_CODE_TAKEN")] * (PARALLEL_CREATES - 1)
+    with committed_db() as session:
+        assert session.scalar(select(func.count()).select_from(Event)) == 1
