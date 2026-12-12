@@ -210,3 +210,23 @@ def test_EVT_14_max_length_value_with_surrounding_spaces_is_trimmed_and_accepted
     response = create_event(client_showing_500s, admin_headers, **{field: f"  {at_max}  "})
 
     assert (response.status_code, response.json().get(field)) == (201, at_max)
+
+
+def test_EVT_06_surrounding_spaces_are_removed_before_storage(client, admin_headers, db: Session):
+    response = create_event(
+        client,
+        admin_headers,
+        event_code="  ROCK-2026\t",
+        name="  Rock Night  ",
+        venue="\tCity Arena ",
+        category=" concert  ",
+    )
+
+    assert response.status_code == 201
+    [stored] = stored_events(db)
+    assert (stored.event_code, stored.name, stored.venue, stored.category) == (
+        "ROCK-2026",
+        "Rock Night",
+        "City Arena",
+        "concert",
+    )

@@ -292,3 +292,27 @@ def test_EVT_54_update_trims_max_length_value_with_surrounding_spaces(
     )
 
     assert (response.status_code, response.json().get(field)) == (200, at_max)
+
+
+def test_EVT_06_update_removes_surrounding_spaces_before_storage(
+    client, admin_headers, create_event, original, clock, db
+):
+    event = create_event(original)
+    padded = {
+        **replacement(clock),
+        "event_code": "  ROCK-02\t",
+        "name": "  Rock Night Reloaded  ",
+        "venue": "\tRiverside Park ",
+        "category": " festival  ",
+    }
+
+    response = update(client, admin_headers, event["id"], padded)
+
+    assert response.status_code == 200
+    stored = stored_row(db, event["id"])
+    assert (stored.event_code, stored.name, stored.venue, stored.category) == (
+        "ROCK-02",
+        "Rock Night Reloaded",
+        "Riverside Park",
+        "festival",
+    )
