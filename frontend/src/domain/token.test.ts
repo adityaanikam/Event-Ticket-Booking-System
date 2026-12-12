@@ -13,6 +13,16 @@ const MALFORMED_TOKENS = {
   'payload that is not JSON': `${base64UrlEncode('{"alg":"HS256"}')}.${base64UrlEncode('not json')}.unsigned`,
 }
 
+const NON_OBJECT_PAYLOADS = {
+  null: 'null',
+  'an array': '["admin"]',
+  'the string "admin"': '"admin"',
+}
+
+function tokenWithRawPayload(json: string): string {
+  return `${base64UrlEncode('{"alg":"HS256"}')}.${base64UrlEncode(json)}.unsigned`
+}
+
 describe('roleFromToken', () => {
   it('UI-99 returns admin for a token whose role is admin', () => {
     expect(roleFromToken(buildToken({ sub: USER_ID, role: 'admin' }))).toBe('admin')
@@ -32,6 +42,10 @@ describe('roleFromToken', () => {
 
   it.each(Object.entries(MALFORMED_TOKENS))('UI-101 returns null for a malformed token: %s', (_, token) => {
     expect(roleFromToken(token)).toBeNull()
+  })
+
+  it.each(Object.entries(NON_OBJECT_PAYLOADS))('UI-101 returns null when the payload is not an object: %s', (_, json) => {
+    expect(roleFromToken(tokenWithRawPayload(json))).toBeNull()
   })
 })
 
@@ -72,5 +86,16 @@ describe('isTokenExpired', () => {
 
   it.each(Object.entries(MALFORMED_TOKENS))('UI-105 is true for a malformed token: %s', (_, token) => {
     expect(isTokenExpired(token, NOW)).toBe(true)
+  })
+
+  it.each(Object.entries(NON_OBJECT_PAYLOADS))('UI-105 is true when the payload is not an object: %s', (_, json) => {
+    expect(isTokenExpired(tokenWithRawPayload(json), NOW)).toBe(true)
+  })
+
+  it.each([
+    ['a string', '9999999999'],
+    ['null', null],
+  ])('UI-105 is true when exp is %s', (_, exp) => {
+    expect(isTokenExpired(buildToken({ role: 'user', exp }), NOW)).toBe(true)
   })
 })
