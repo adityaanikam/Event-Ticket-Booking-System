@@ -1,11 +1,10 @@
-import type { Session } from './sessionContext'
+import { useContext } from 'react'
+import { SessionContext, type Session } from './sessionContext'
 
 export function useSession(): Session {
-  return {
-    isAuthenticated: undefined as never,
-    role: undefined as never,
-    sessionExpired: undefined as never,
-    signIn: () => undefined,
-    signOut: () => undefined,
+  const session = useContext(SessionContext)
+  if (session === null) {
+    throw new Error('useSession must be used inside a SessionProvider.')
   }
+  return session
 }
