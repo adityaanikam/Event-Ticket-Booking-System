@@ -4,7 +4,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response, status
 from pydantic import (
-    AfterValidator,
     AwareDatetime,
     BaseModel,
     ConfigDict,
@@ -33,13 +32,12 @@ from app.services.events import (
 router = APIRouter(prefix="/events")
 
 
-def _not_blank(text: str) -> str:
-    if not text.strip():
-        raise ValueError("must not be blank")
-    return text
-
-
-NonBlankText = Annotated[str, AfterValidator(_not_blank)]  # EVT-06
+def trimmed_text(max_length: int):
+    """Required text, trimmed first, then 1..max_length characters (EVT-06, EVT-14, D-54).
+    The maximum lengths match the database columns."""
+    return Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=max_length)
+    ]
 
 
 class EventUpdateRequest(BaseModel):
@@ -48,10 +46,10 @@ class EventUpdateRequest(BaseModel):
     # D-23: a field that may not be set here (e.g. seats_available) is rejected, not ignored.
     model_config = ConfigDict(extra="forbid")
 
-    event_code: NonBlankText
-    name: NonBlankText
-    venue: NonBlankText
-    category: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]  # D-17
+    event_code: trimmed_text(20)  # D-18
+    name: trimmed_text(200)
+    venue: trimmed_text(200)
+    category: trimmed_text(50)  # D-17
     starts_at: AwareDatetime  # CLAUDE.md: naive datetimes are rejected
     ticket_price: Decimal = Field(ge=0)  # D-21
 

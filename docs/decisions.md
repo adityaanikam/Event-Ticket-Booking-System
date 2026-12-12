@@ -149,6 +149,12 @@ The brief does not list one, but the edit form and booking dialog need one event
 - **Trade-off:** A treats `"rock-01"` and `"ROCK-01"` as the same code and enforces uniqueness in PostgreSQL; B is simpler but allows case duplicates.
 - **Decision:** A — trimmed and upper-cased with a unique constraint in the DB (2026-12-12)
 
+### D-54 Are event name and venue trimmed, and what are the text length limits?
+- **A. Name and venue are stored trimmed, like code (D-18) and category (D-17). Limits apply after trimming: code 20, name 200, venue 200, category 50 characters; blank or longer returns `422 VALIDATION_ERROR`.**
+- **B. Store name and venue exactly as sent; limits on the raw value.**
+- **Trade-off:** A treats surrounding spaces as noise and matches the other text fields; B keeps the input byte for byte but lets padding push a valid name over the limit.
+- **Decision:** A — trimmed; code 20, name 200, venue 200, category 50 after trimming (2026-12-12)
+
 ### D-19 Can an event be created (or moved) to a start time in the past?
 - **A. No: `422 EVENT_IN_PAST` when `starts_at <= now` (UTC from injected clock).**
 - **B. Yes (e.g. to record historical events).**
