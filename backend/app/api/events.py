@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Response, status
 from pydantic import (
     AwareDatetime,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     Field,
     StrictInt,
@@ -40,6 +41,16 @@ def trimmed_text(max_length: int):
     ]
 
 
+def _sent_as_string(value: object) -> object:
+    if not isinstance(value, str):
+        raise ValueError('must be a decimal string, e.g. "19.99"')
+    return value
+
+
+# D-38: money travels as a decimal string, never a JSON number (a float could lose cents).
+MoneyString = Annotated[Decimal, BeforeValidator(_sent_as_string)]
+
+
 class EventUpdateRequest(BaseModel):
     """The editable fields; PUT replaces all of them (D-22)."""
 
@@ -51,7 +62,7 @@ class EventUpdateRequest(BaseModel):
     venue: trimmed_text(200)
     category: trimmed_text(50)  # D-17
     starts_at: AwareDatetime  # CLAUDE.md: naive datetimes are rejected
-    ticket_price: Decimal = Field(ge=0, decimal_places=2)  # D-21; EVT-12: whole cents only
+    ticket_price: MoneyString = Field(ge=0, decimal_places=2)  # D-21; EVT-12: whole cents only
 
 
 class EventCreateRequest(EventUpdateRequest):
