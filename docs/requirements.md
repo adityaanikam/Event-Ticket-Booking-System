@@ -324,7 +324,7 @@ Conventions:
 
 | ID | Requirement | Test |
 |----|-------------|------|
-| UI-68 | A `401` with code `UNAUTHORIZED` from any API call clears the token from `sessionStorage` and sends the user to login (D-55). | `fe: api client › any 401 logs the user out` |
+| UI-68 | A `401` with code `UNAUTHORIZED` from any API call clears the token from `sessionStorage` and sends the user to login (D-55). | `fe: api client › 401 UNAUTHORIZED logs the user out` |
 | UI-114 | A `401` with code `INVALID_CREDENTIALS` (a failed login) does not call the unauthorized handler, so it does not clear the session or send the user to login. | `fe-api: request › 401 INVALID_CREDENTIALS does not call the unauthorized handler` |
 | UI-69 | Admin routes render only when the token's role is `admin`; anyone else is redirected away (D-04). | `fe: AdminRoute › only role admin gets in` |
 | UI-99 | `roleFromToken(token)` returns the token's `role` claim when it is `"admin"` or `"user"` (D-04). The browser never verifies the signature; the server enforces every rule (D-56). | `fe-unit: roleFromToken › returns admin or user` |
@@ -344,6 +344,15 @@ Conventions:
 | UI-133 | Calling `setToken` twice keeps only the last token. | `fe-unit: session › setToken replaces the previous token` |
 | UI-134 | `getRole()` removes an expired or malformed stored token, as `getToken()` does (UI-129, UI-130). | `fe-unit: session › getRole removes an expired or malformed token` |
 | UI-135 | `clearSession()` removes only the token key and leaves every other `sessionStorage` entry in place. | `fe-unit: session › clearSession leaves other keys alone` |
+| UI-136 | With no token stored, `useSession()` reports `isAuthenticated` `false`, `role` `null` and `sessionExpired` `false`. | `fe: SessionProvider › nothing stored is signed out` |
+| UI-137 | With a valid token stored at mount, `useSession()` reports `isAuthenticated` `true` and the token's role (`admin` or `user`). The role only shows or hides UI; the server stays authoritative (D-56). | `fe: SessionProvider › valid stored token is signed in with its role` |
+| UI-138 | With an expired token stored at mount, `useSession()` reports not authenticated and the token is removed from `sessionStorage` (UI-129). | `fe: SessionProvider › expired stored token is signed out and removed` |
+| UI-139 | `signIn(token)` stores the token with `setToken` and updates the state: authenticated, the token's role, `sessionExpired` `false` (UI-05). | `fe: SessionProvider › signIn stores the token and signs in` |
+| UI-140 | `signOut()` clears the stored token and the state; `sessionExpired` stays `false`, because a logout is not an expiry (UI-07). | `fe: SessionProvider › signOut clears the session without marking it expired` |
+| UI-141 | A `401` with code `UNAUTHORIZED` from `request()` while signed in clears the stored token and the state and sets `sessionExpired` to `true` (UI-09, UI-68, UI-124). | `fe: SessionProvider › 401 UNAUTHORIZED ends the session as expired` |
+| UI-142 | A `401` with code `INVALID_CREDENTIALS` from `request()` leaves the session unchanged (UI-114). | `fe: SessionProvider › 401 INVALID_CREDENTIALS leaves the session alone` |
+| UI-143 | `signIn` after an expiry resets `sessionExpired` to `false`. | `fe: SessionProvider › signIn after expiry clears sessionExpired` |
+| UI-144 | `useSession()` called outside a `SessionProvider` throws an `Error` whose message names `SessionProvider`. | `fe: useSession › outside a SessionProvider throws` |
 
 ### Error messages
 
