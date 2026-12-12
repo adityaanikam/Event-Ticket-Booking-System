@@ -51,7 +51,7 @@ bcrypt only uses the first 72 bytes, and the bcrypt library raises an error abov
 - **A. `localStorage`, sent as `Authorization: Bearer`.** Simple; matches "token-based" in the brief.
 - **B. httpOnly cookie set by the backend.** Not readable by JS (safer against XSS) but needs CSRF protection and CORS credentials.
 - **Trade-off:** A is simpler and easy to test; B is safer but changes the backend auth contract and deployment.
-- **Decision:** A (2026-12-12)
+- **Decision:** A (2026-12-12). **Superseded by D-55** (`sessionStorage`).
 
 ### D-07 What does register return?
 - **A. `201` with the user and a token (auto-login).**
@@ -348,6 +348,52 @@ D-23 rejects disallowed fields; AUTH-08 says a role field on register is ignored
 - **B. Separate origins with CORS configured on the backend.**
 - **Trade-off:** A avoids cross-origin complexity when proxied; B supports split frontend/backend origins.
 - **Decision:** B (2026-12-12)
+
+### D-55 Where is the token kept, and when is it cleared? (replaces D-06)
+- **A. `sessionStorage`; cleared on logout and on any `401` response.** The token is gone when the tab closes.
+- **B. `localStorage` (D-06).** The user stays logged in across tabs and restarts.
+- **Trade-off:** A limits how long a token lives in the browser and keeps the backend contract unchanged; B is more convenient but leaves the token behind until it expires. Neither protects against XSS; an httpOnly cookie would, but it changes the backend (D-06 B).
+- **Decision:** A — `sessionStorage`, cleared on logout and on any `401` (2026-12-12)
+
+### D-56 Who decides whether an event has started or has enough seats?
+- **A. The server. The UI pre-checks (disables buttons, limits the quantity) only to help the user, and always shows the server's `EVENT_ALREADY_STARTED` or `INSUFFICIENT_SEATS` when it comes back.**
+- **B. The UI blocks the request when its own check fails.**
+- **Trade-off:** A stays correct when the browser clock is wrong or seats sold since the page loaded; B saves a request but can disagree with the server.
+- **Decision:** A — the server is authoritative; the UI only pre-checks (2026-12-12)
+
+### D-57 How does the UI do money arithmetic?
+The API sends money as 2-decimal strings (D-38).
+- **A. Parse the string into integer cents, multiply and add in cents, format back to 2 decimals. Never use floats.**
+- **B. `parseFloat` and round when displaying.**
+- **Trade-off:** A is exact (`19.99 × 3 = 59.97`); B is shorter but can show rounding errors.
+- **Decision:** A — integer cents, never floats (2026-12-12)
+
+### D-58 Which currency is shown?
+The API has no currency field.
+- **A. INR, defined once as a single constant used by the price formatter.**
+- **B. No currency symbol, plain numbers.**
+- **Trade-off:** A reads better and is one line to change; B avoids assuming a currency but looks unfinished.
+- **Decision:** A — INR from a single constant (2026-12-12)
+
+### D-59 How are times shown and filtered in the UI?
+- **A. The API sends UTC ISO 8601 strings; the UI shows them in the user's local time (D-41). Date filters are UTC days (D-16), and the filter form says so.**
+- **B. Convert the user's local dates to UTC bounds before searching.**
+- **Trade-off:** A matches the backend's date filter exactly and is honest about it; B feels more natural but needs a backend change, because `date_from` / `date_to` are days, not instants.
+- **Decision:** A — show local time; date filters are UTC days and labelled as such (2026-12-12)
+
+### D-60 When is an event "low stock", and is there a seat bar?
+- **A. Low stock means fewer than 10 seats left (1–9). No seat bar, because events have no capacity field, only `seats_available`.**
+- **B. A percentage of capacity, with a progress bar.**
+- **Trade-off:** A works with the data the API has; B needs a new `capacity` field on the backend.
+- **Decision:** A — fewer than 10 seats; no seat bar (2026-12-12)
+
+### D-61 Is there a maximum number of tickets per booking? (checked against the backend)
+The backend has no cap: `BookingRequest.tickets` is `StrictInt` with `ge=1` and no upper bound, and the domain only checks `tickets >= 1` and `tickets <= seats_available`. This confirms D-29 and BKG-19.
+- **A. No cap: the UI allows `1` to `seats_available`.**
+- **B. Add a UI-only cap (e.g. 10).**
+- **Trade-off:** A matches the backend; B would block bookings the backend allows.
+- **Decision:** A — the maximum is `seats_available` (2026-12-12)
+- **Note:** D-53 (total price above `NUMERIC(10,2)` gives `422`) is decided but not implemented yet (deferred to the project-wide review). Until it is, a very large ticket count at a very high price can return `500 INTERNAL_ERROR`. The UI shows it like any other error.
 
 ---
 

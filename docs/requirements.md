@@ -218,7 +218,7 @@ Conventions:
 | UI-02 | Register form validates client-side (invalid email, password < 8 chars) before submitting and sends no request (D-02). | `fe: RegisterPage › blocks submit and shows errors for invalid input` |
 | UI-03 | After successful registration, the user is routed to the login screen (D-07). | `fe: RegisterPage › after success goes to login` |
 | UI-04 | Server registration errors (e.g. `EMAIL_TAKEN`) are displayed next to the form. | `fe: RegisterPage › shows server error message` |
-| UI-05 | Login form submits credentials, stores the bearer token in `localStorage` (D-06), and navigates to the dashboard. | `fe: LoginPage › logs in and redirects to dashboard` |
+| UI-05 | Login form submits credentials, stores the bearer token in `sessionStorage` (D-55), and navigates to the dashboard. | `fe: LoginPage › logs in and redirects to dashboard` |
 | UI-06 | Failed login displays an invalid credentials message and stays on the login page. | `fe: LoginPage › shows invalid credentials message` |
 | UI-07 | Logout clears the stored token and redirects to login (D-43). | `fe: Header › logout clears session` |
 | UI-08 | Unauthenticated access to protected routes redirects to login. | `fe: ProtectedRoute › redirects anonymous user to login` |
@@ -274,6 +274,61 @@ Conventions:
 | UI-51 | Pages remain usable at `375px` width with no horizontal overflow (D-47). | Manual check at 375px, 768px, and 1280px with screenshots in README |
 | UI-52 | Form inputs have accessible labels and interactive controls have accessible names. | Verified via RTL queries in UI tests |
 | UI-53 | UI disabled states are UX only; backend enforces all authorization, capacity, and timing rules. | Backend `AUTH`, `EVT`, `BKG`, and `CAN` tests |
+
+### Ticket state
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-54 | `ticketState(event, now)` returns `started` when `now >= starts_at`, whatever the seat count (D-10, D-56). | `fe-unit: ticketState › started wins over seats` |
+| UI-55 | `ticketState(event, now)` returns `sold_out` when the event has not started and `seats_available` is `0` (D-11). | `fe-unit: ticketState › sold out at 0 seats` |
+| UI-56 | `ticketState(event, now)` returns `low_stock` when the event has not started and `seats_available` is from `1` to `9` (D-60). | `fe-unit: ticketState › low stock below 10 seats` |
+| UI-57 | `ticketState(event, now)` returns `available` when the event has not started and `seats_available` is `10` or more (D-60). | `fe-unit: ticketState › available at 10 seats or more` |
+
+### Booking
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-58 | The quantity field accepts only whole numbers from `1` to the event's `seats_available`; any other value shows an inline error and disables Confirm (D-29, D-61). | `fe: BookingDialog › rejects quantity outside 1..seats left` |
+| UI-59 | The total updates live as the quantity changes, computed in integer cents and shown in INR (D-57, D-58). | `fe: BookingDialog › total follows quantity` |
+| UI-60 | Double-clicking Confirm, or pressing Enter twice, sends exactly one booking request. | `fe: BookingDialog › duplicate submit sends one request` |
+| UI-61 | A booking error is shown by its code: `INSUFFICIENT_SEATS` and `EVENT_ALREADY_STARTED` get their own messages; any other code shows the server's `message` (D-56). | `fe: BookingDialog › shows message for each error code` |
+
+### My bookings
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-62 | The "All" filter shows every booking, newest first (D-35). | `fe-unit: filterBookings › all keeps every booking` |
+| UI-63 | The "Confirmed" filter shows bookings with status `confirmed` whose event has not started (D-10). | `fe-unit: filterBookings › confirmed is confirmed and upcoming` |
+| UI-64 | The "Cancelled" filter shows bookings with status `cancelled`. | `fe-unit: filterBookings › cancelled` |
+| UI-65 | The "Past" filter shows bookings whose event has started (`now >= event.starts_at`), whatever their status (D-10). | `fe-unit: filterBookings › past is started events` |
+| UI-66 | Clicking Cancel opens a confirm step; no request is sent until the user confirms, and dismissing sends nothing (D-44). | `fe: BookingRow › cancel needs confirmation` |
+| UI-67 | A cancelled booking shows a "VOID" mark as text on its ticket. | `fe: BookingRow › cancelled booking shows VOID` |
+
+### Session
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-68 | A `401` from any API call clears the token from `sessionStorage` and sends the user to login (D-55). | `fe: api client › any 401 logs the user out` |
+| UI-69 | Admin routes render only when the token's role is `admin`; anyone else is redirected away (D-04). | `fe: AdminRoute › only role admin gets in` |
+
+### Admin actions
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-70 | Submitting a valid create-event form creates the event and it appears in the admin list. | `fe: AdminEvents › create adds event to list` |
+| UI-71 | Saving the edit-event form updates the event and the admin list shows the new values (D-22). | `fe: AdminEvents › edit shows new values` |
+| UI-72 | Adding seats shows the event's new `seats_available` from the response (D-27). | `fe: AdminEvents › add seats shows new count` |
+| UI-73 | Confirming delete removes the event from the admin list (D-44, D-49). | `fe: AdminEvents › delete removes event` |
+| UI-74 | When delete returns `409 EVENT_HAS_BOOKINGS`, the UI says the event has bookings and cannot be deleted, and the event stays in the list (D-26). | `fe: AdminEvents › delete blocked by bookings shows message` |
+
+### Accessibility
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-75 | While a dialog is open, Tab and Shift+Tab keep focus inside it. | `fe: Dialog › traps focus` |
+| UI-76 | Pressing Escape closes a dialog without taking its action. | `fe: Dialog › Escape closes without action` |
+| UI-77 | When a dialog closes, focus returns to the element that opened it. | `fe: Dialog › focus returns to opener` |
+| UI-78 | Every status (ticket state, booking status) has a text label, so it is never shown by colour alone. | `fe: StatusBadge › always renders a text label` |
 
 ## 14. Process and deliverables (checked by review, not by code)
 
