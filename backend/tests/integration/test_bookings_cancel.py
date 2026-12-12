@@ -1,0 +1,66 @@
+from datetime import datetime, timedelta
+
+import pytest
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.clock import FixedClock
+
+
+@pytest.fixture
+def event(create_event) -> dict:
+    return create_event()
+
+
+@pytest.fixture
+def booking(client, user_headers, event) -> dict:
+    response = client.post(
+        f"/api/events/{event['id']}/book", headers=user_headers, json={"tickets": 2}
+    )
+    assert response.status_code == 201
+    return response.json()
+
+
+def cancel(client, headers, booking_id: str):
+    return client.post(f"/api/bookings/{booking_id}/cancel", headers=headers)
+
+
+def stored_booking(db: Session, booking_id: str):
+    query = text("SELECT status, cancelled_at FROM bookings WHERE id = :id")
+    return db.execute(query, {"id": booking_id}).one()
+
+
+def stored_seats(db: Session, event_id: str) -> int:
+    query = text("SELECT seats_available FROM events WHERE id = :id")
+    return db.execute(query, {"id": event_id}).scalar_one()
+
+
+def test_CAN_01_owner_cancels_confirmed_booking_before_start(client, user_headers, booking):
+    response = cancel(client, user_headers, booking["id"])
+
+    assert response.status_code == 200
+    assert response.json()["id"] == booking["id"]
+    assert response.json()["status"] == "cancelled"
+
+
+def test_CAN_02_cancel_marks_booking_cancelled_with_timestamp(
+    client, user_headers, booking, db: Session, clock: FixedClock
+):
+    clock.advance(timedelta(minutes=5))  # a moment that is not the booking time
+
+    response = cancel(client, user_headers, booking["id"])
+
+    assert response.status_code == 200
+    assert datetime.fromisoformat(response.json()["cancelled_at"]) == clock.now()
+    assert tuple(stored_booking(db, booking["id"])) == ("cancelled", clock.now())
+
+
+def test_CAN_03_cancel_returns_tickets_to_seats_available(
+    client, user_headers, event, booking, db: Session
+):
+    assert stored_seats(db, event["id"]) == 98
+
+    response = cancel(client, user_headers, booking["id"])
+
+    assert response.status_code == 200
+    assert stored_seats(db, event["id"]) == 100
