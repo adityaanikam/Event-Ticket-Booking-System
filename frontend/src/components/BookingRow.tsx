@@ -1,14 +1,13 @@
 import { useState } from 'react'
-import { ApiRequestError, request } from '../api/client'
+import { request } from '../api/client'
 import { getToken } from '../auth/session'
 import { canCancel } from '../domain/booking'
-import { messageForError, type ApiFailure } from '../domain/errors'
 import { BookingTicket, type BookingTicketBooking } from './BookingTicket'
 import { Dialog } from './Dialog'
 import { formStyles } from './formStyles'
+import { messageForThrown } from './messageForThrown'
 import { ticketCount } from './ticketCount'
 
-const UNKNOWN_FAILURE: ApiFailure = { kind: 'api', code: 'UNKNOWN_ERROR' }
 const OUTLINED = 'rounded border border-ink bg-paper px-4 py-2 font-medium disabled:border-grey disabled:text-off-text'
 
 type BookingRowProps = {
@@ -28,7 +27,7 @@ function useCancel(bookingId: string, onRefresh: () => void) {
     try {
       await request(`/api/bookings/${bookingId}/cancel`, options)
     } catch (error) {
-      setFailureMessage(messageForError(error instanceof ApiRequestError ? error.failure : UNKNOWN_FAILURE))
+      setFailureMessage(messageForThrown(error))
       // Only a failure can be tried again; after a success the reloaded booking takes over.
       setPending(false)
     }

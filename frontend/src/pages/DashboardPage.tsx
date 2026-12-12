@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react'
-import { ApiRequestError, request } from '../api/client'
+import { request } from '../api/client'
 import { getToken } from '../auth/session'
 import { BookingDialog } from '../components/BookingDialog'
 import { EventCard, type EventCardEvent } from '../components/EventCard'
 import { EventFilters, type SearchFilters } from '../components/EventFilters'
 import { formStyles } from '../components/formStyles'
+import { messageForThrown } from '../components/messageForThrown'
 import { Hero } from '../components/Hero'
-import { messageForError, type ApiFailure } from '../domain/errors'
-
-const UNKNOWN_FAILURE: ApiFailure = { kind: 'api', code: 'UNKNOWN_ERROR' }
 
 type FoundEvent = EventCardEvent & { id: string }
 
@@ -42,8 +40,7 @@ function useEventSearch() {
       },
       (error: unknown) => {
         if (!superseded) {
-          const failure = error instanceof ApiRequestError ? error.failure : UNKNOWN_FAILURE
-          setOutcome({ search, failureMessage: messageForError(failure) })
+          setOutcome({ search, failureMessage: messageForThrown(error) })
         }
       },
     )
