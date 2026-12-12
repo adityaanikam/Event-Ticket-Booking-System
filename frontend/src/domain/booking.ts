@@ -19,3 +19,12 @@ export function canBook(event: BookableEvent, quantity: number, now: Date): Book
   }
   return { ok: true }
 }
+
+export type BookingStatus = 'confirmed' | 'cancelled'
+
+export type CancellableBooking = {
+  status: BookingStatus
+  event: { starts_at: string }
+}
+
+export function canCancel(booking: CancellableBooking, now: Date): boolean {}
