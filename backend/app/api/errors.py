@@ -5,6 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.domain.errors import (
+    BookingAlreadyCancelledError,
     BookingNotFoundError,
     EmailTakenError,
     EventAlreadyStartedError,
@@ -36,6 +37,9 @@ SIMPLE_ERRORS: dict[type[Exception], tuple[int, str, str]] = {
     ),
     EventNotFoundError: (status.HTTP_404_NOT_FOUND, "NOT_FOUND", "Event not found."),
     BookingNotFoundError: (status.HTTP_404_NOT_FOUND, "NOT_FOUND", "Booking not found."),
+    BookingAlreadyCancelledError: (
+        status.HTTP_409_CONFLICT, "BOOKING_ALREADY_CANCELLED", "The booking is already cancelled."
+    ),
     InsufficientSeatsError: (
         status.HTTP_409_CONFLICT, "INSUFFICIENT_SEATS", "Not enough seats are available."
     ),
