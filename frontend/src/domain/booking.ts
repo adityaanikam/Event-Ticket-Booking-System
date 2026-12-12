@@ -27,4 +27,6 @@ export type CancellableBooking = {
   event: { starts_at: string }
 }
 
-export function canCancel(booking: CancellableBooking, now: Date): boolean {}
+export function canCancel(booking: CancellableBooking, now: Date): boolean {
+  return booking.status === 'confirmed' && now.getTime() < new Date(booking.event.starts_at).getTime()
+}
