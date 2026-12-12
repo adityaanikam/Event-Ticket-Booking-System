@@ -267,3 +267,21 @@ def test_EVT_12_price_sent_as_json_number_is_rejected(
     )
 
     assert_rejected_and_nothing_stored(response, db)
+
+
+MAX_PRICE = "99999999.99"  # the largest value NUMERIC(10,2) can hold
+
+
+def test_EVT_12_price_at_the_maximum_is_accepted(client_showing_500s, admin_headers, db: Session):
+    response = create_event(client_showing_500s, admin_headers, ticket_price=MAX_PRICE)
+
+    assert response.status_code == 201
+    assert [event.ticket_price for event in stored_events(db)] == [Decimal(MAX_PRICE)]
+
+
+def test_EVT_12_price_above_the_maximum_is_rejected(
+    client_showing_500s, admin_headers, db: Session
+):
+    response = create_event(client_showing_500s, admin_headers, ticket_price="100000000.00")
+
+    assert_rejected_and_nothing_stored(response, db)

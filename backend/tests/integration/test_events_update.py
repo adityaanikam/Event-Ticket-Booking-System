@@ -364,3 +364,43 @@ def test_EVT_54_update_rejects_price_sent_as_json_number_like_create(
 
     assert (response.status_code, error_code(response)) == (422, "VALIDATION_ERROR")
     assert stored_row(db, event["id"]) == before
+
+
+def test_EVT_54_update_accepts_price_at_the_maximum(
+    client_showing_500s, admin_headers, create_event, original, clock, db
+):
+    event = create_event(original)
+
+    response = update(
+        client_showing_500s,
+        admin_headers,
+        event["id"],
+        {**replacement(clock), "ticket_price": "99999999.99"},
+    )
+
+    assert response.status_code == 200
+    assert stored_row(db, event["id"]).ticket_price == Decimal("99999999.99")
+
+
+@pytest.mark.parametrize(
+    "price",
+    [
+        pytest.param("100000000.00", id="above_maximum"),
+        pytest.param("-0.01", id="negative"),  # EVT-11 on update
+    ],
+)
+def test_EVT_54_update_rejects_price_out_of_range_like_create(
+    client_showing_500s, admin_headers, create_event, original, clock, db, price
+):
+    event = create_event(original)
+    before = stored_row(db, event["id"])
+
+    response = update(
+        client_showing_500s,
+        admin_headers,
+        event["id"],
+        {**replacement(clock), "ticket_price": price},
+    )
+
+    assert (response.status_code, error_code(response)) == (422, "VALIDATION_ERROR")
+    assert stored_row(db, event["id"]) == before
