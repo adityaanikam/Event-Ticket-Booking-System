@@ -7,6 +7,8 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.clock import FixedClock
+from tests.integration.event_text_limits import FIELDS, MAX_LENGTHS, text_of_length
+from tests.integration.json_numbers import PRICES_AS_JSON_NUMBERS, body_with_raw_number
 
 STARTS_AT = datetime(2026, 7, 1, 18, 30, tzinfo=UTC)  # a month after the test clock's now
 
@@ -162,3 +164,164 @@ def test_AUTH_12_create_without_token_is_rejected(client, db: Session):
 
     assert error_of(response) == (401, "UNAUTHORIZED")
     assert stored_events(db) == []
+
+
+BLANK_TEXT_CASES = [
+    pytest.param(field, blank, id=f"{field}-{label}")
+    for field in ("event_code", "name", "venue", "category")
+    for label, blank in (("empty", ""), ("spaces", "   "))
+]
+
+
+@pytest.mark.parametrize(("field", "blank"), BLANK_TEXT_CASES)
+def test_EVT_06_blank_required_text_field_is_rejected(
+    client_showing_500s, admin_headers, db: Session, field, blank
+):
+    response = create_event(client_showing_500s, admin_headers, **{field: blank})
+
+    assert_rejected_and_nothing_stored(response, db)
+
+
+@pytest.mark.parametrize("field", FIELDS)
+def test_EVT_14_text_field_at_max_length_is_accepted(client_showing_500s, admin_headers, field):
+    at_max = text_of_length(field, MAX_LENGTHS[field])
+
+    response = create_event(client_showing_500s, admin_headers, **{field: at_max})
+
+    assert (response.status_code, response.json().get(field)) == (201, at_max)
+
+
+@pytest.mark.parametrize("field", FIELDS)
+def test_EVT_14_overlong_text_fields_are_rejected(
+    client_showing_500s, admin_headers, db: Session, field
+):
+    too_long = text_of_length(field, MAX_LENGTHS[field] + 1)
+
+    response = create_event(client_showing_500s, admin_headers, **{field: too_long})
+
+    assert_rejected_and_nothing_stored(response, db)
+
+
+@pytest.mark.parametrize("field", FIELDS)
+def test_EVT_14_max_length_value_with_surrounding_spaces_is_trimmed_and_accepted(
+    client_showing_500s, admin_headers, field
+):
+    at_max = text_of_length(field, MAX_LENGTHS[field])
+
+    response = create_event(client_showing_500s, admin_headers, **{field: f"  {at_max}  "})
+
+    assert (response.status_code, response.json().get(field)) == (201, at_max)
+
+
+def test_EVT_06_surrounding_spaces_are_removed_before_storage(client, admin_headers, db: Session):
+    response = create_event(
+        client,
+        admin_headers,
+        event_code="  ROCK-2026\t",
+        name="  Rock Night  ",
+        venue="\tCity Arena ",
+        category=" concert  ",
+    )
+
+    assert response.status_code == 201
+    [stored] = stored_events(db)
+    assert (stored.event_code, stored.name, stored.venue, stored.category) == (
+        "ROCK-2026",
+        "Rock Night",
+        "City Arena",
+        "concert",
+    )
+
+
+TOO_MANY_DECIMALS = [pytest.param(price, id=price) for price in ("10.999", "0.001", "5.505")]
+VALID_PRICES = [pytest.param(price, id=price) for price in ("10", "10.5", "10.50", "0.00")]
+
+
+@pytest.mark.parametrize("price", TOO_MANY_DECIMALS)
+def test_EVT_12_price_with_too_many_decimals_is_rejected(
+    client, admin_headers, db: Session, price
+):
+    response = create_event(client, admin_headers, ticket_price=price)
+
+    assert_rejected_and_nothing_stored(response, db)
+
+
+@pytest.mark.parametrize("price", VALID_PRICES)  # 0.00 is allowed: free events (D-21)
+def test_EVT_12_price_with_up_to_two_decimals_is_accepted(
+    client, admin_headers, db: Session, price
+):
+    response = create_event(client, admin_headers, ticket_price=price)
+
+    assert response.status_code == 201
+    assert [event.ticket_price for event in stored_events(db)] == [Decimal(price)]
+
+
+@pytest.mark.parametrize("literal", PRICES_AS_JSON_NUMBERS)
+def test_EVT_12_price_sent_as_json_number_is_rejected(
+    client, admin_headers, db: Session, literal
+):
+    response = client.post(
+        "/api/events",
+        content=body_with_raw_number(VALID_EVENT, "ticket_price", literal),
+        headers={**admin_headers, "Content-Type": "application/json"},
+    )
+
+    assert_rejected_and_nothing_stored(response, db)
+
+
+MAX_PRICE = "99999999.99"  # the largest value NUMERIC(10,2) can hold
+
+
+def test_EVT_12_price_at_the_maximum_is_accepted(client_showing_500s, admin_headers, db: Session):
+    response = create_event(client_showing_500s, admin_headers, ticket_price=MAX_PRICE)
+
+    assert response.status_code == 201
+    assert [event.ticket_price for event in stored_events(db)] == [Decimal(MAX_PRICE)]
+
+
+def test_EVT_12_price_above_the_maximum_is_rejected(
+    client_showing_500s, admin_headers, db: Session
+):
+    response = create_event(client_showing_500s, admin_headers, ticket_price="100000000.00")
+
+    assert_rejected_and_nothing_stored(response, db)
+
+
+MAX_SEATS = 100_000  # D-51
+
+
+@pytest.mark.parametrize(
+    "seats",
+    [pytest.param(0, id="zero"), pytest.param(MAX_SEATS, id="maximum")],  # 0 allowed: D-20
+)
+def test_EVT_13_seats_from_zero_to_the_maximum_are_accepted(
+    client_showing_500s, admin_headers, db: Session, seats
+):
+    response = create_event(client_showing_500s, admin_headers, seats_available=seats)
+
+    assert response.status_code == 201
+    assert [event.seats_available for event in stored_events(db)] == [seats]
+
+
+@pytest.mark.parametrize(
+    "seats",
+    [
+        pytest.param(MAX_SEATS + 1, id="one_above_maximum"),
+        pytest.param(3_000_000_000, id="above_database_integer"),
+    ],
+)
+def test_EVT_13_seats_above_the_maximum_are_rejected(
+    client_showing_500s, admin_headers, db: Session, seats
+):
+    response = create_event(client_showing_500s, admin_headers, seats_available=seats)
+
+    assert_rejected_and_nothing_stored(response, db)
+
+
+def test_EVT_02_each_event_gets_a_unique_id(client, admin_headers, db: Session):
+    first = create_event(client, admin_headers, event_code="ROCK-2026")
+    second = create_event(client, admin_headers, event_code="JAZZ-2026")
+
+    assert (first.status_code, second.status_code) == (201, 201)
+    assert first.json()["id"] != second.json()["id"]
+    assert len({event.id for event in stored_events(db)}) == 2

@@ -142,3 +142,34 @@ def test_AUTH_08_register_cannot_grant_admin_role(client, db: Session, extra_fie
     assert (response.status_code, response.json()["is_admin"]) == (201, False)
     [user] = stored_users(db)
     assert user.is_admin is False
+
+
+# D-50: bcrypt only uses the first 72 bytes, so longer passwords are refused, counted in UTF-8.
+@pytest.mark.parametrize(
+    "password",
+    [
+        pytest.param("a" * 73, id="73_ascii_chars_73_bytes"),
+        pytest.param("€" * 25, id="25_euro_signs_75_bytes"),
+    ],
+)
+def test_AUTH_07_password_longer_than_72_bytes_is_rejected(client_showing_500s, db, password):
+    response = register(client_showing_500s, password=password)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert stored_users(db) == []
+
+
+@pytest.mark.parametrize(
+    "password",
+    [
+        pytest.param("a" * 72, id="72_ascii_chars_72_bytes"),
+        pytest.param("€" * 24, id="24_euro_signs_72_bytes"),
+    ],
+)
+def test_AUTH_07_password_of_exactly_72_bytes_is_accepted(client_showing_500s, db, password):
+    response = register(client_showing_500s, password=password)
+
+    assert response.status_code == 201
+    [user] = stored_users(db)
+    assert bcrypt.checkpw(password.encode(), user.password_hash.encode())

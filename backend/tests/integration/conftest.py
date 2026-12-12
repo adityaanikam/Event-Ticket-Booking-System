@@ -1,8 +1,10 @@
 """Login and event fixtures shared by integration tests that call protected endpoints."""
 
+from collections.abc import Iterator
 from datetime import timedelta
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.clock import FixedClock
@@ -73,3 +75,11 @@ def book_tickets(client):
         return response.json()
 
     return book
+
+
+@pytest.fixture
+def client_showing_500s(client) -> Iterator[TestClient]:
+    """Same app and session as `client`, but a server error comes back as a 500 response
+    instead of being re-raised, so a test can assert "422, never 500"."""
+    with TestClient(client.app, raise_server_exceptions=False) as tolerant_client:
+        yield tolerant_client

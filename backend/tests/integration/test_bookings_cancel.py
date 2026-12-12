@@ -81,6 +81,25 @@ def test_CAN_05_other_user_cannot_cancel_and_nothing_changes(
     assert_rejected_and_nothing_changed(response, 403, "FORBIDDEN", db, booking, event)
 
 
+def test_CAN_06_admin_cannot_cancel_someone_elses_booking(
+    client, admin_headers, event, booking, db: Session
+):
+    response = cancel(client, admin_headers, booking["id"])
+
+    assert_rejected_and_nothing_changed(response, 403, "FORBIDDEN", db, booking, event)
+
+
+def test_CAN_06_admin_can_cancel_their_own_booking(
+    client, admin_headers, book_tickets, event, db: Session
+):
+    own_booking = book_tickets(event["id"], admin_headers, tickets=2)  # admins may book (D-28)
+
+    response = cancel(client, admin_headers, own_booking["id"])
+
+    assert response.status_code == 200
+    assert stored_booking(db, own_booking["id"]).status == "cancelled"
+
+
 def test_CAN_10_cancel_unknown_booking_returns_404(
     client, user_headers, event, booking, db: Session
 ):

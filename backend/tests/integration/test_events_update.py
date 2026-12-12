@@ -1,11 +1,14 @@
 import uuid
 from datetime import datetime, timedelta
+from decimal import Decimal
 
 import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.clock import FixedClock
+from tests.integration.event_text_limits import FIELDS, MAX_LENGTHS, text_of_length
+from tests.integration.json_numbers import PRICES_AS_JSON_NUMBERS, body_with_raw_number
 
 
 @pytest.fixture
@@ -224,3 +227,230 @@ def test_EVT_55_update_requires_full_replacement(
     assert response.status_code == 422
     assert error_code(response) == "VALIDATION_ERROR"
     assert listed(client, admin_headers)[event["id"]] == event
+
+
+BLANK_TEXT_CASES = [
+    pytest.param(field, blank, id=f"{field}-{label}")
+    for field in ("event_code", "name", "venue", "category")
+    for label, blank in (("empty", ""), ("spaces", "   "))
+]
+
+
+@pytest.mark.parametrize(("field", "blank"), BLANK_TEXT_CASES)
+def test_EVT_54_update_rejects_blank_text_field_like_create(
+    client_showing_500s, admin_headers, create_event, original, clock, db, field, blank
+):
+    event = create_event(original)
+    before = stored_row(db, event["id"])
+
+    response = update(
+        client_showing_500s, admin_headers, event["id"], {**replacement(clock), field: blank}
+    )
+
+    assert (response.status_code, error_code(response)) == (422, "VALIDATION_ERROR")
+    assert stored_row(db, event["id"]) == before
+
+
+@pytest.mark.parametrize("field", FIELDS)
+def test_EVT_54_update_text_field_at_max_length_is_accepted(
+    client_showing_500s, admin_headers, create_event, original, clock, field
+):
+    event = create_event(original)
+    at_max = text_of_length(field, MAX_LENGTHS[field])
+
+    response = update(
+        client_showing_500s, admin_headers, event["id"], {**replacement(clock), field: at_max}
+    )
+
+    assert (response.status_code, response.json().get(field)) == (200, at_max)
+
+
+@pytest.mark.parametrize("field", FIELDS)
+def test_EVT_54_update_rejects_overlong_text_field_like_create(
+    client_showing_500s, admin_headers, create_event, original, clock, db, field
+):
+    event = create_event(original)
+    before = stored_row(db, event["id"])
+    too_long = text_of_length(field, MAX_LENGTHS[field] + 1)
+
+    response = update(
+        client_showing_500s, admin_headers, event["id"], {**replacement(clock), field: too_long}
+    )
+
+    assert (response.status_code, error_code(response)) == (422, "VALIDATION_ERROR")
+    assert stored_row(db, event["id"]) == before
+
+
+@pytest.mark.parametrize("field", FIELDS)
+def test_EVT_54_update_trims_max_length_value_with_surrounding_spaces(
+    client_showing_500s, admin_headers, create_event, original, clock, field
+):
+    event = create_event(original)
+    at_max = text_of_length(field, MAX_LENGTHS[field])
+    padded = f"  {at_max}  "
+
+    response = update(
+        client_showing_500s, admin_headers, event["id"], {**replacement(clock), field: padded}
+    )
+
+    assert (response.status_code, response.json().get(field)) == (200, at_max)
+
+
+def test_EVT_06_update_removes_surrounding_spaces_before_storage(
+    client, admin_headers, create_event, original, clock, db
+):
+    event = create_event(original)
+    padded = {
+        **replacement(clock),
+        "event_code": "  ROCK-02\t",
+        "name": "  Rock Night Reloaded  ",
+        "venue": "\tRiverside Park ",
+        "category": " festival  ",
+    }
+
+    response = update(client, admin_headers, event["id"], padded)
+
+    assert response.status_code == 200
+    stored = stored_row(db, event["id"])
+    assert (stored.event_code, stored.name, stored.venue, stored.category) == (
+        "ROCK-02",
+        "Rock Night Reloaded",
+        "Riverside Park",
+        "festival",
+    )
+
+
+@pytest.mark.parametrize("price", ["10.999", "0.001", "5.505"])
+def test_EVT_54_update_rejects_price_with_too_many_decimals_like_create(
+    client, admin_headers, create_event, original, clock, db, price
+):
+    event = create_event(original)
+    before = stored_row(db, event["id"])
+
+    response = update(
+        client, admin_headers, event["id"], {**replacement(clock), "ticket_price": price}
+    )
+
+    assert (response.status_code, error_code(response)) == (422, "VALIDATION_ERROR")
+    assert stored_row(db, event["id"]) == before
+
+
+@pytest.mark.parametrize("price", ["10", "10.5", "10.50", "0.00"])
+def test_EVT_54_update_accepts_price_with_up_to_two_decimals(
+    client, admin_headers, create_event, original, clock, db, price
+):
+    event = create_event(original)
+
+    response = update(
+        client, admin_headers, event["id"], {**replacement(clock), "ticket_price": price}
+    )
+
+    assert response.status_code == 200
+    assert stored_row(db, event["id"]).ticket_price == Decimal(price)
+
+
+@pytest.mark.parametrize("literal", PRICES_AS_JSON_NUMBERS)
+def test_EVT_54_update_rejects_price_sent_as_json_number_like_create(
+    client, admin_headers, create_event, original, clock, db, literal
+):
+    event = create_event(original)
+    before = stored_row(db, event["id"])
+
+    response = client.put(
+        f"/api/events/{event['id']}",
+        content=body_with_raw_number(replacement(clock), "ticket_price", literal),
+        headers={**admin_headers, "Content-Type": "application/json"},
+    )
+
+    assert (response.status_code, error_code(response)) == (422, "VALIDATION_ERROR")
+    assert stored_row(db, event["id"]) == before
+
+
+def test_EVT_54_update_accepts_price_at_the_maximum(
+    client_showing_500s, admin_headers, create_event, original, clock, db
+):
+    event = create_event(original)
+
+    response = update(
+        client_showing_500s,
+        admin_headers,
+        event["id"],
+        {**replacement(clock), "ticket_price": "99999999.99"},
+    )
+
+    assert response.status_code == 200
+    assert stored_row(db, event["id"]).ticket_price == Decimal("99999999.99")
+
+
+@pytest.mark.parametrize(
+    "price",
+    [
+        pytest.param("100000000.00", id="above_maximum"),
+        pytest.param("-0.01", id="negative"),  # EVT-11 on update
+    ],
+)
+def test_EVT_54_update_rejects_price_out_of_range_like_create(
+    client_showing_500s, admin_headers, create_event, original, clock, db, price
+):
+    event = create_event(original)
+    before = stored_row(db, event["id"])
+
+    response = update(
+        client_showing_500s,
+        admin_headers,
+        event["id"],
+        {**replacement(clock), "ticket_price": price},
+    )
+
+    assert (response.status_code, error_code(response)) == (422, "VALIDATION_ERROR")
+    assert stored_row(db, event["id"]) == before
+
+
+def booked_event(client, user_headers, create_event, original) -> dict:
+    event = create_event(original)
+    booked = client.post(
+        f"/api/events/{event['id']}/book", headers=user_headers, json={"tickets": 2}
+    )
+    assert booked.status_code == 201
+    return event
+
+
+def stored_bookings(db: Session, event_id: str):
+    query = text("SELECT id, status, tickets FROM bookings WHERE event_id = :id ORDER BY id")
+    return db.execute(query, {"id": event_id}).all()
+
+
+@pytest.mark.parametrize(
+    "offset",
+    [
+        pytest.param(timedelta(0), id="exactly_now"),
+        pytest.param(timedelta(seconds=-1), id="one_second_ago"),
+    ],
+)
+def test_EVT_60_update_start_time_with_bookings_requires_future(
+    client, admin_headers, user_headers, create_event, original, clock, db, offset
+):
+    event = booked_event(client, user_headers, create_event, original)
+    before = (stored_row(db, event["id"]), stored_bookings(db, event["id"]))
+    body = {**replacement(clock), "starts_at": (clock.now() + offset).isoformat()}
+
+    response = update(client, admin_headers, event["id"], body)
+
+    assert (response.status_code, error_code(response)) == (422, "EVENT_IN_PAST")
+    assert (stored_row(db, event["id"]), stored_bookings(db, event["id"])) == before
+
+
+def test_EVT_60_start_time_with_bookings_can_move_to_a_later_future_time(
+    client, admin_headers, user_headers, create_event, original, clock, db
+):
+    event = booked_event(client, user_headers, create_event, original)
+    bookings_before = stored_bookings(db, event["id"])
+    later = clock.now() + timedelta(days=30)
+
+    response = update(
+        client, admin_headers, event["id"], {**replacement(clock), "starts_at": later.isoformat()}
+    )
+
+    assert response.status_code == 200
+    assert stored_row(db, event["id"]).starts_at == later
+    assert stored_bookings(db, event["id"]) == bookings_before

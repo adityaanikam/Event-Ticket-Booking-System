@@ -1,4 +1,6 @@
 import uuid
+from dataclasses import fields
+from datetime import UTC
 from decimal import Decimal
 from typing import Annotated
 
@@ -6,6 +8,7 @@ from fastapi import APIRouter, Depends, Response, status
 from pydantic import (
     AwareDatetime,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     Field,
     StrictInt,
@@ -13,6 +16,7 @@ from pydantic import (
 )
 from sqlalchemy.orm import Session
 
+from app.api.query_params import only_query_parameters
 from app.api.security import get_current_user, require_admin
 from app.clock import Clock
 from app.dependencies import get_clock, get_session
@@ -31,6 +35,26 @@ from app.services.events import (
 
 router = APIRouter(prefix="/events")
 
+CENT = Decimal("0.01")
+
+
+def trimmed_text(max_length: int):
+    """Required text, trimmed first, then 1..max_length characters (EVT-06, EVT-14, D-54).
+    The maximum lengths match the database columns."""
+    return Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=max_length)
+    ]
+
+
+def _sent_as_string(value: object) -> object:
+    if not isinstance(value, str):
+        raise ValueError('must be a decimal string, e.g. "19.99"')
+    return value
+
+
+# D-38: money travels as a decimal string, never a JSON number (a float could lose cents).
+MoneyString = Annotated[Decimal, BeforeValidator(_sent_as_string)]
+
 
 class EventUpdateRequest(BaseModel):
     """The editable fields; PUT replaces all of them (D-22)."""
@@ -38,22 +62,27 @@ class EventUpdateRequest(BaseModel):
     # D-23: a field that may not be set here (e.g. seats_available) is rejected, not ignored.
     model_config = ConfigDict(extra="forbid")
 
-    event_code: str
-    name: str
-    venue: str
-    category: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]  # D-17
+    event_code: trimmed_text(20)  # D-18
+    name: trimmed_text(200)
+    venue: trimmed_text(200)
+    category: trimmed_text(50)  # D-17
     starts_at: AwareDatetime  # CLAUDE.md: naive datetimes are rejected
-    ticket_price: Decimal = Field(ge=0)  # D-21
+    # D-21: free events allowed. EVT-12: whole cents, and it must fit NUMERIC(10,2).
+    ticket_price: MoneyString = Field(ge=0, max_digits=10, decimal_places=2)
 
 
 class EventCreateRequest(EventUpdateRequest):
     """The editable fields plus the initial seats, which only create may set (D-23)."""
 
-    seats_available: StrictInt = Field(ge=0)  # D-20; CLAUDE.md: integers are strict
+    # D-20: 0 is allowed; D-51: at most 100,000. CLAUDE.md: integers are strict.
+    seats_available: StrictInt = Field(ge=0, le=100_000)
 
 
 class AddSeatsRequest(BaseModel):
-    seats: StrictInt = Field(ge=1)  # CLAUDE.md: integers from the client are strict
+    model_config = ConfigDict(extra="forbid")  # D-52: unknown fields are rejected
+
+    # D-27: 1 to 10,000 per request. CLAUDE.md: integers from the client are strict.
+    seats: StrictInt = Field(ge=1, le=10_000)
 
 
 class EventResponse(BaseModel):
@@ -74,8 +103,9 @@ class EventResponse(BaseModel):
             name=event.name,
             venue=event.venue,
             category=event.category,
-            starts_at=event.starts_at,
-            ticket_price=event.ticket_price,
+            starts_at=event.starts_at.astimezone(UTC),  # EVT-09/API-04: always UTC ("...Z")
+            # API-03: always two decimals ("10" -> "10.00"), even before the row is re-read.
+            ticket_price=event.ticket_price.quantize(CENT),
             seats_available=event.seats_available,
         )
 
@@ -124,7 +154,11 @@ def add_seats_to_event(
     return EventResponse.of(add_seats(session, clock, event_id, request.seats))
 
 
-@router.get("", response_model=list[EventResponse])
+@router.get(
+    "",
+    response_model=list[EventResponse],
+    dependencies=[Depends(only_query_parameters())],
+)
 def list_upcoming(
     _user: Annotated[User, Depends(get_current_user)],  # D-09: a valid token is required
     session: Annotated[Session, Depends(get_session)],
@@ -133,7 +167,11 @@ def list_upcoming(
     return [EventResponse.of(event) for event in list_upcoming_events(session, clock)]
 
 
-@router.get("/search", response_model=list[EventResponse])
+@router.get(
+    "/search",
+    response_model=list[EventResponse],
+    dependencies=[Depends(only_query_parameters(*(f.name for f in fields(EventFilters))))],
+)
 def search(
     _user: Annotated[User, Depends(get_current_user)],  # D-09: a valid token is required
     session: Annotated[Session, Depends(get_session)],

@@ -109,3 +109,13 @@ def test_BKG_33_booking_cancelled_through_the_api_is_listed_as_cancelled(
     assert [(item["id"], item["status"]) for item in response.json()] == [
         (booking["id"], "cancelled")
     ]
+
+
+def test_BKG_35_no_bookings_returns_empty_list(
+    client, admin_headers, user_headers, rock, book_tickets
+):
+    book_tickets(rock["id"], admin_headers)  # someone else's booking (admins may book: D-28)
+
+    response = my_bookings(client, user_headers)
+
+    assert (response.status_code, response.json()) == (200, [])

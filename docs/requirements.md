@@ -192,6 +192,14 @@ Conventions:
 | API-06 | Disallowed/unknown fields in request bodies are rejected with `422 VALIDATION_ERROR` (D-23). | `int: test_API_06_unknown_body_fields` |
 | API-07 | `GET /api/health` returns `200` with `{"status": "ok"}`, needs no token, and does not touch the database. | `int: test_API_07_health_returns_ok` |
 
+### CORS (D-48)
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| CORS-01 | A browser preflight from the configured `FRONTEND_ORIGIN` returns `200` with `Access-Control-Allow-Origin` equal to that exact origin. | `int: test_CORS_01_preflight_from_the_frontend_origin_is_allowed` |
+| CORS-02 | A preflight or normal request from any other origin gets no `Access-Control-Allow-Origin` header. | `int: test_CORS_02_other_origins_get_no_allow_origin_header` |
+| CORS-03 | The settings reject `FRONTEND_ORIGIN="*"` or an empty value at startup, so a wildcard can never be configured. | `int: test_CORS_03_wildcard_or_empty_frontend_origin_is_rejected` |
+
 ## 12. Persistence (DATA)
 
 | ID | Requirement | Test |

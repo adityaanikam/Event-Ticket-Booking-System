@@ -1,8 +1,10 @@
 from collections.abc import Callable
 
 from fastapi import FastAPI, Request, status
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.domain.errors import (
     BookingAlreadyCancelledError,
@@ -59,6 +61,12 @@ SIMPLE_ERRORS: dict[type[Exception], tuple[int, str, str]] = {
     ForbiddenError: (status.HTTP_403_FORBIDDEN, "FORBIDDEN", "You are not allowed to do this."),
 }
 
+# Errors the framework raises itself (no route, wrong method), in the standard shape (API-01).
+FRAMEWORK_ERRORS: dict[int, tuple[str, str]] = {
+    status.HTTP_404_NOT_FOUND: ("NOT_FOUND", "Not found."),
+    status.HTTP_405_METHOD_NOT_ALLOWED: ("METHOD_NOT_ALLOWED", "Method not allowed."),
+}
+
 
 def error_response(status_code: int, code: str, message: str) -> JSONResponse:
     body = {"error": {"code": code, "message": message}}
@@ -79,6 +87,22 @@ def install_error_handlers(app: FastAPI) -> None:
 
     for error_type, (status_code, code, message) in SIMPLE_ERRORS.items():
         app.add_exception_handler(error_type, _fixed_response(status_code, code, message))
+
+    @app.exception_handler(StarletteHTTPException)
+    async def framework_error(request: Request, error: StarletteHTTPException) -> Response:
+        if error.status_code not in FRAMEWORK_ERRORS:
+            return await http_exception_handler(request, error)
+        code, message = FRAMEWORK_ERRORS[error.status_code]
+        return error_response(error.status_code, code, message)
+
+    @app.exception_handler(Exception)
+    def unexpected_error(_: Request, __: Exception) -> JSONResponse:
+        # API-02: a fixed message, so no stack trace, SQL, token or hash reaches the client.
+        return error_response(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            "INTERNAL_ERROR",
+            "Something went wrong. Please try again later.",
+        )
 
 
 def _fixed_response(

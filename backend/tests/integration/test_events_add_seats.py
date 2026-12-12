@@ -1,5 +1,6 @@
 import uuid
 from datetime import timedelta
+from functools import partial
 
 import pytest
 
@@ -75,3 +76,50 @@ def test_EVT_72_add_seats_to_unknown_event_returns_404(client, admin_headers, ev
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "NOT_FOUND"
     assert stored(client, admin_headers, event["id"]) == event
+
+
+MAX_SEATS_PER_REQUEST = 10_000  # D-27
+
+
+def test_EVT_74_adding_the_maximum_per_request_is_accepted(
+    client_showing_500s, admin_headers, db, event
+):
+    response = add_seats(
+        client_showing_500s, admin_headers, event["id"], {"seats": MAX_SEATS_PER_REQUEST}
+    )
+
+    assert response.status_code == 200
+    assert stored_seats(db, event["id"]) == event["seats_available"] + MAX_SEATS_PER_REQUEST
+
+
+@pytest.mark.parametrize(
+    "seats",
+    [
+        pytest.param(MAX_SEATS_PER_REQUEST + 1, id="one_above_limit"),
+        pytest.param(3_000_000_000, id="above_database_integer"),
+    ],
+)
+def test_EVT_74_add_seats_above_limit_is_rejected(
+    client_showing_500s, admin_headers, db, event, seats
+):
+    response = add_seats(client_showing_500s, admin_headers, event["id"], {"seats": seats})
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert stored_seats(db, event["id"]) == event["seats_available"]
+
+
+def test_EVT_75_add_seats_reopens_sold_out_event(
+    client, admin_headers, user_headers, create_event, db
+):
+    sold_out = create_event(seats_available=0)  # 0 seats is allowed (D-20)
+    book = partial(
+        client.post, f"/api/events/{sold_out['id']}/book", headers=user_headers, json={"tickets": 1}
+    )
+    assert book().json()["error"]["code"] == "INSUFFICIENT_SEATS"
+
+    added = add_seats(client, admin_headers, sold_out["id"], {"seats": 2})
+    booked = book()
+
+    assert (added.status_code, booked.status_code) == (200, 201)
+    assert stored_seats(db, sold_out["id"]) == 1
