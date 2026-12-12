@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     access_token_minutes: int = 60  # D-05
     # Only the test settings lower this, to keep the suite fast. 4 is bcrypt's minimum.
     bcrypt_rounds: int = Field(default=DEFAULT_BCRYPT_ROUNDS, ge=4, le=31)
+    # The one browser origin allowed to call the API (D-48: frontend on a separate origin).
+    frontend_origin: str = "http://localhost:5173"
 
 
 @lru_cache
