@@ -417,6 +417,17 @@ Conventions:
 | UI-192 | A dashed perforation with two notches separates the stub from the rest of the card. It is decoration and is hidden from screen readers. | Manual check at 375px, 768px and 1280px |
 | UI-193 | For an event that has not started and has `10` or more seats, the stub says `"N seats left"` (D-60). | `fe: EventCard › shows the seat count at 10 seats or more` |
 
+### Hero and filters
+
+`Hero` is the banner above the events list. `EventFilters` is the search and filter form (UI-12, UI-14). It makes no request itself: it reports the chosen filters through `onSearch`, and the dashboard will call the search API with them in a later slice. The inverted-range check (UI-13) and placing both on `/` are not part of this slice.
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| UI-194 | `Hero` shows a level-1 heading "Find your next event" and the line "Search upcoming events and book your tickets." | `fe: Hero › shows the heading and tagline` |
+| UI-195 | `EventFilters` has a search box labelled "Search events" for the event name. Typing calls nothing; submitting with Enter or the "Search" button calls `onSearch` once with `name` trimmed (D-46). | `fe: EventFilters › searches by name only on submit` |
+| UI-196 | A filter left empty or holding only spaces is not included in what `onSearch` receives. | `fe: EventFilters › leaves empty filters out` |
+| UI-197 | The date fields are grouped under a label that says they are UTC days (D-16, D-59). | `fe: EventFilters › says the date filters are UTC days` |
+
 ### Error messages
 
 `messageForError(failure)` turns an API failure into one sentence for the user. `401` handling is not part of it (UI-68).
