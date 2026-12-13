@@ -7,6 +7,47 @@ edit and delete events and add seats. Built test-first as a TDD exercise.
 - **Frontend:** React, TypeScript, Vite, Tailwind CSS, Vitest, React Testing Library.
 - **Specification:** [requirements](docs/requirements.md) and [decisions](docs/decisions.md).
 
+## Screenshots
+
+Each page at 375px, 768px and 1280px, with demo data. On narrow screens the admin table
+scrolls sideways inside its own box.
+
+### Events
+
+| 375px | 768px | 1280px |
+|---|---|---|
+| ![Events at 375px](screenshots/events-375.png) | ![Events at 768px](screenshots/events-768.png) | ![Events at 1280px](screenshots/events-1280.png) |
+
+### Booking tickets
+
+| 375px | 768px | 1280px |
+|---|---|---|
+| ![Booking tickets at 375px](screenshots/booking-375.png) | ![Booking tickets at 768px](screenshots/booking-768.png) | ![Booking tickets at 1280px](screenshots/booking-1280.png) |
+
+### My bookings
+
+| 375px | 768px | 1280px |
+|---|---|---|
+| ![My bookings at 375px](screenshots/bookings-375.png) | ![My bookings at 768px](screenshots/bookings-768.png) | ![My bookings at 1280px](screenshots/bookings-1280.png) |
+
+### Admin
+
+| 375px | 768px | 1280px |
+|---|---|---|
+| ![Admin at 375px](screenshots/admin-375.png) | ![Admin at 768px](screenshots/admin-768.png) | ![Admin at 1280px](screenshots/admin-1280.png) |
+
+### Log in
+
+| 375px | 768px | 1280px |
+|---|---|---|
+| ![Log in at 375px](screenshots/login-375.png) | ![Log in at 768px](screenshots/login-768.png) | ![Log in at 1280px](screenshots/login-1280.png) |
+
+### Register
+
+| 375px | 768px | 1280px |
+|---|---|---|
+| ![Register at 375px](screenshots/register-375.png) | ![Register at 768px](screenshots/register-768.png) | ![Register at 1280px](screenshots/register-1280.png) |
+
 ## Getting started
 
 You need Docker, [uv](https://docs.astral.sh/uv/), Python 3.12 or newer and a current Node.js LTS.
@@ -78,6 +119,8 @@ cd backend && uv run ruff check . && uv run pytest -q
 ```sh
 cd frontend && npm run lint && npm run typecheck && npm test -- --run
 ```
+
+Results and coverage from the last full run are in the [test report](docs/test-report.md).
 
 ## Configuration
 
