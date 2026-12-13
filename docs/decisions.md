@@ -454,6 +454,13 @@ PostgreSQL text cannot store it.
 - **Trade-off:** A honours the inclusive rule for every valid date; B is simpler but refuses a valid input.
 - **Decision:** A (2026-12-13)
 
+### D-71 What does the UI show for an unknown URL?
+Without a catch-all route the page is blank.
+- **A. A "Page not found" page with a link home.**
+- **B. Redirect to `/`.**
+- **Trade-off:** A tells the user the address is wrong; B hides the mistake but never leaves them stuck.
+- **Decision:** A (2026-12-13)
+
 ---
 
 ## Error codes

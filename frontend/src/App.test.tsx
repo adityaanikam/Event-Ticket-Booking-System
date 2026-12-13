@@ -219,3 +219,15 @@ describe('App', () => {
     }
   })
 })
+
+describe('App on an unknown URL', () => {
+  it.each(['signed out', 'signed in'])('UI-270 shows "Page not found" with a link home, %s', (state) => {
+    if (state === 'signed in') signIn()
+
+    renderAppAt('/no-such-page')
+
+    expect(heading('Page not found')).not.toBeNull()
+    const home = screen.queryByRole('link', { name: 'Go to the home page' })
+    expect(home?.getAttribute('href')).toBe('/')
+  })
+})

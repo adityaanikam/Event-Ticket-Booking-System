@@ -280,7 +280,7 @@ Conventions:
 | UI-10 | Dashboard renders upcoming event cards with name, venue, category, date/time, price, and available seats. | `fe: DashboardPage › renders event cards with all details` |
 | UI-11 | Dashboard provides loading, empty ("No upcoming events"), and error (with retry) states. | `fe: DashboardPage › shows loading, empty and error states` |
 | UI-12 | Event filters send selected `name`, `venue`, `category`, `date_from`/`date_to`, and `min_price`/`max_price` params to search. | `fe: EventFilters › sends selected filters to search API` |
-| UI-13 | Filter form rejects inverted date or price ranges before calling the API (D-16). | `fe-unit: validateFilters › rejects inverted date and price ranges` |
+| UI-13 | Filter form rejects inverted date or price ranges before calling the API (D-16). | `fe-unit: validateFilters › rejects inverted date and price ranges`, `fe: EventFilters › shows the range error and does not search` |
 | UI-14 | Clearing filters resets inputs and reloads upcoming events. | `fe: EventFilters › clear resets to full list` |
 | UI-15 | `canBook(event, now)` returns `false` when `seats_available <= 0` or `now >= starts_at`, and `true` otherwise (D-10). | `fe-unit: canBook › sold out / started / bookable` |
 | UI-16 | Book button is disabled and shows "Sold out" or "Started" when `canBook` is `false`. | `fe: EventCard › disables Book when sold out or started` |
@@ -623,6 +623,7 @@ Landmarks (UI-179), field labels (UI-52) and dialog focus (UI-75 to UI-77) are c
 | UI-267 | The redirect of UI-264 replaces the history entry, so Back does not return to `/login` and bounce forward again. | `fe: App › the /login redirect replaces the history entry` |
 | UI-268 | The focus move of UI-265 happens only when focus was lost: if the user has moved to another control before the delete is answered, focus stays there. | `fe: AdminEventsPage › a late delete does not steal focus` |
 | UI-269 | When the reload after a cancel takes the booking out of the shown list (the "Confirmed" filter), focus moves to the "My bookings" heading instead of being lost with the removed booking. | `fe: MyBookingsPage › focus moves to the page heading when the cancelled booking leaves the list` |
+| UI-270 | An unknown URL shows a "Page not found" heading and a "Go to the home page" link to `/`, signed in or not (D-71). | `fe: App › unknown URL shows Page not found` |
 
 ## 14. Process and deliverables (checked by review, not by code)
 
