@@ -20,6 +20,7 @@ from app.domain.errors import (
     InvalidCredentialsError,
     InvertedRangeError,
     NotAuthenticatedError,
+    TotalPriceTooLargeError,
 )
 
 # Errors whose response never depends on the request: (status, code, message), as in decisions.md.
@@ -50,6 +51,11 @@ SIMPLE_ERRORS: dict[type[Exception], tuple[int, str, str]] = {
     ),
     InsufficientSeatsError: (
         status.HTTP_409_CONFLICT, "INSUFFICIENT_SEATS", "Not enough seats are available."
+    ),
+    TotalPriceTooLargeError: (
+        status.HTTP_422_UNPROCESSABLE_CONTENT,
+        "VALIDATION_ERROR",
+        "The total price is too large. Book fewer tickets.",
     ),
     # One message for unknown email and wrong password, so neither is revealed (AUTH-11).
     InvalidCredentialsError: (

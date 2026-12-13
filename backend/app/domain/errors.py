@@ -42,6 +42,10 @@ class InsufficientSeatsError(Exception):
     """More tickets were requested than seats are available (D-32)."""
 
 
+class TotalPriceTooLargeError(Exception):
+    """The total price does not fit NUMERIC(10,2) (D-53)."""
+
+
 class BookingAlreadyCancelledError(Exception):
     """The booking was cancelled before, so it cannot be cancelled again (CAN-07)."""
 

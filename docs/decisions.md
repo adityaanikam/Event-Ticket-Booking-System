@@ -394,7 +394,7 @@ The backend has no cap: `BookingRequest.tickets` is `StrictInt` with `ge=1` and 
 - **B. Add a UI-only cap (e.g. 10).**
 - **Trade-off:** A matches the backend; B would block bookings the backend allows.
 - **Decision:** A — the maximum is `seats_available` (2026-12-12)
-- **Note:** D-53 (total price above `NUMERIC(10,2)` gives `422`) is decided but not implemented yet (deferred to the project-wide review). Until it is, a very large ticket count at a very high price can return `500 INTERNAL_ERROR`. How the UI shows it: see D-62.
+- **Note:** a total price above `NUMERIC(10,2)` returns `422 VALIDATION_ERROR` (D-53, BKG-22).
 
 ### D-62 What does the UI show for `INTERNAL_ERROR`? (replaces the `INTERNAL_ERROR` note under D-61)
 - **A. Its own fixed message, never the server's text:** "Something went wrong on our side. Please try again in a moment."

@@ -6,10 +6,12 @@ from app.domain.errors import (
     BookingAlreadyCancelledError,
     InsufficientSeatsError,
     InvalidTicketCountError,
+    TotalPriceTooLargeError,
 )
 from app.domain.events import ensure_not_started
 
 MIN_TICKETS = 1
+MAX_TOTAL_PRICE = Decimal("99999999.99")  # the largest NUMERIC(10,2) (D-53)
 BOOKING_CONFIRMED = "confirmed"
 BOOKING_CANCELLED = "cancelled"
 
@@ -31,7 +33,10 @@ def ensure_enough_seats(tickets: int, seats_available: int) -> None:
 
 def total_price(unit_price: Decimal, tickets: int) -> Decimal:
     """D-38: exact Decimal arithmetic; the result keeps the unit price's two decimal places."""
-    return unit_price * tickets
+    total = unit_price * tickets
+    if total > MAX_TOTAL_PRICE:
+        raise TotalPriceTooLargeError
+    return total
 
 
 @dataclass(frozen=True)
