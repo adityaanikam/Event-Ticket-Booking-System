@@ -37,13 +37,17 @@ from app.services.events import (
 router = APIRouter(prefix="/events")
 
 CENT = Decimal("0.01")
+NO_NUL = r"^[^\x00]*$"  # PostgreSQL text cannot hold NUL (D-69)
 
 
 def trimmed_text(max_length: int):
     """Required text, trimmed first, then 1..max_length characters (EVT-06, EVT-14, D-54).
     The maximum lengths match the database columns."""
     return Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=max_length)
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=1, max_length=max_length, pattern=NO_NUL
+        ),
     ]
 
 
