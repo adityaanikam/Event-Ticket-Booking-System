@@ -236,6 +236,29 @@ def test_BKG_22_total_price_too_large_is_rejected_and_nothing_changes(
     assert stored_bookings(db) == []
 
 
+TOO_MANY_FOR_THE_DATABASE = 2_147_483_648  # one above PostgreSQL INTEGER
+
+
+def test_BKG_23_huge_ticket_count_is_insufficient_seats_and_nothing_changes(
+    client_showing_500s, user_headers, event, db: Session
+):
+    response = book(
+        client_showing_500s, user_headers, event["id"], tickets=TOO_MANY_FOR_THE_DATABASE
+    )
+
+    assert_rejected_and_nothing_changed(response, 409, "INSUFFICIENT_SEATS", db, event["id"])
+
+
+def test_BKG_23_huge_ticket_count_for_unknown_event_returns_404(
+    client_showing_500s, user_headers, event, db: Session
+):
+    response = book(
+        client_showing_500s, user_headers, str(uuid.uuid4()), tickets=TOO_MANY_FOR_THE_DATABASE
+    )
+
+    assert_rejected_and_nothing_changed(response, 404, "NOT_FOUND", db, event["id"])
+
+
 def test_BKG_20_repeat_booking_by_same_user_succeeds(client, user_headers, event, db: Session):
     first = book(client, user_headers, event["id"], tickets=2)
     second = book(client, user_headers, event["id"], tickets=2)

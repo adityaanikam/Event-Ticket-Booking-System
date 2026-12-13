@@ -150,6 +150,7 @@ Conventions:
 | BKG-20 | A user can book the same event more than once as separate bookings (D-30). | `int: test_BKG_20_repeat_booking_by_same_user_succeeds` |
 | BKG-21 | An authenticated admin user can book tickets just like any user (D-28). | `int: test_BKG_21_admin_can_book_tickets` |
 | BKG-22 | A booking whose total price does not fit `NUMERIC(10,2)` returns `422 VALIDATION_ERROR` with seats unchanged and no booking stored (D-53). | `int: test_BKG_22_total_price_too_large_is_rejected_and_nothing_changes` |
+| BKG-23 | A ticket count above the database integer maximum (2,147,483,647) is refused like any other shortage: `409 INSUFFICIENT_SEATS`, or `404 NOT_FOUND` for an unknown event, with state unchanged (D-31, D-32). | `int: test_BKG_23_huge_ticket_count_is_insufficient_seats_and_nothing_changes`, `int: test_BKG_23_huge_ticket_count_for_unknown_event_returns_404` |
 
 ## 9. Bookings: my bookings (BKG-30 to BKG-36)
 
