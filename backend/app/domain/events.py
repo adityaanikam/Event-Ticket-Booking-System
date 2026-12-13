@@ -86,7 +86,10 @@ class EventFilters:
     @property
     def starts_before(self) -> datetime | None:
         """D-16: exclusive upper bound on starts_at."""
-        return None if self.date_to is None else end_of_utc_day(self.date_to)
+        # D-70: the last calendar day has no next day, and nothing can start after it.
+        if self.date_to is None or self.date_to == date.max:
+            return None
+        return end_of_utc_day(self.date_to)
 
 
 def _inverted[T: (Decimal, date)](lower: T | None, upper: T | None) -> bool:
