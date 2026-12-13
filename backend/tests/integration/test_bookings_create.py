@@ -222,6 +222,20 @@ def test_BKG_19_no_artificial_ticket_cap_beyond_available_seats(
     assert stored_seats(db, event["id"]) == 0
 
 
+def test_BKG_22_total_price_too_large_is_rejected_and_nothing_changes(
+    client_showing_500s, user_headers, create_event, db: Session
+):
+    # Two tickets at the highest price are 199999999.98, above NUMERIC(10,2).
+    dear = create_event(ticket_price="99999999.99")
+
+    response = book(client_showing_500s, user_headers, dear["id"], tickets=2)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert stored_seats(db, dear["id"]) == 100
+    assert stored_bookings(db) == []
+
+
 def test_BKG_20_repeat_booking_by_same_user_succeeds(client, user_headers, event, db: Session):
     first = book(client, user_headers, event["id"], tickets=2)
     second = book(client, user_headers, event["id"], tickets=2)
