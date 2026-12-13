@@ -13,6 +13,7 @@ from app.repositories.constraints import violated_constraint
 from app.repositories.models import EVENT_HAS_BOOKINGS_FK, UNIQUE_EVENT_CODE, Event
 
 NO_FILTERS = EventFilters()  # frozen, so one shared instance is safe as a default
+MAX_INTEGER = 2_147_483_647  # PostgreSQL INTEGER, the type of seats_available
 
 
 class EventRepository:
@@ -56,6 +57,8 @@ class EventRepository:
 
         Returns None if the event is unknown, has started, or has fewer seats than requested.
         """
+        if tickets > MAX_INTEGER:
+            return None  # no event can hold that many, and PostgreSQL cannot compare it
         statement = (
             update(Event)
             .where(
