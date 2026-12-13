@@ -7,14 +7,15 @@ from app.config import Settings
 from app.domain.errors import InvalidCredentialsError, NotAuthenticatedError
 from app.repositories.models import User
 from app.repositories.users import UserRepository
-from app.services.passwords import verify_password
+from app.services.passwords import dummy_password_hash, verify_password
 from app.services.tokens import create_access_token, decode_access_token
 
 
 def log_in(session: Session, clock: Clock, settings: Settings, email: str, password: str) -> str:
     """Returns a signed access token for valid credentials."""
     user = UserRepository(session).find_by_email(email)
-    if user is None or not verify_password(password, user.password_hash):
+    password_hash = user.password_hash if user else dummy_password_hash(settings.bcrypt_rounds)
+    if not verify_password(password, password_hash) or user is None:
         raise InvalidCredentialsError
     return create_access_token(
         user,
