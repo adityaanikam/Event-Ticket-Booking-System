@@ -35,17 +35,21 @@ def book_tickets(
     event = events.take_seats(event_id, tickets, now)
     if event is None:
         _raise_why_seats_were_not_taken(events, event_id, tickets, now)
-    booking = BookingRepository(session).add(
-        Booking(
-            user_id=user_id,
-            event_id=event.id,
-            tickets=tickets,
-            unit_price=event.ticket_price,  # D-38: the price at this moment, kept on the booking
-            total_price=total_price(event.ticket_price, tickets),
-            booked_at=now,
-            status=BOOKING_CONFIRMED,
+    try:
+        booking = BookingRepository(session).add(
+            Booking(
+                user_id=user_id,
+                event_id=event.id,
+                tickets=tickets,
+                unit_price=event.ticket_price,  # D-38: the price now, kept on the booking
+                total_price=total_price(event.ticket_price, tickets),
+                booked_at=now,
+                status=BOOKING_CONFIRMED,
+            )
         )
-    )
+    except Exception:
+        session.rollback()  # the seats are already taken: give them back with the failed insert
+        raise
     session.commit()
     return booking
 

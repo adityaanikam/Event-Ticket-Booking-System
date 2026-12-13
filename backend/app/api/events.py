@@ -1,11 +1,12 @@
 import uuid
 from dataclasses import fields
-from datetime import UTC
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response, status
 from pydantic import (
+    AfterValidator,
     AwareDatetime,
     BaseModel,
     BeforeValidator,
@@ -36,14 +37,30 @@ from app.services.events import (
 router = APIRouter(prefix="/events")
 
 CENT = Decimal("0.01")
+NO_NUL = r"^[^\x00]*$"  # PostgreSQL text cannot hold NUL (D-69)
 
 
 def trimmed_text(max_length: int):
     """Required text, trimmed first, then 1..max_length characters (EVT-06, EVT-14, D-54).
     The maximum lengths match the database columns."""
     return Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=max_length)
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=1, max_length=max_length, pattern=NO_NUL
+        ),
     ]
+
+
+def _readable_in_utc(value: datetime) -> datetime:
+    # D-67: PostgreSQL would store year 10000, which Python cannot read back.
+    try:
+        value.astimezone(UTC)
+    except OverflowError as error:
+        raise ValueError("must not be after year 9999 in UTC") from error
+    return value
+
+
+StartTime = Annotated[AwareDatetime, AfterValidator(_readable_in_utc)]
 
 
 def _sent_as_string(value: object) -> object:
@@ -66,7 +83,7 @@ class EventUpdateRequest(BaseModel):
     name: trimmed_text(200)
     venue: trimmed_text(200)
     category: trimmed_text(50)  # D-17
-    starts_at: AwareDatetime  # CLAUDE.md: naive datetimes are rejected
+    starts_at: StartTime  # CLAUDE.md: naive datetimes are rejected
     # D-21: free events allowed. EVT-12: whole cents, and it must fit NUMERIC(10,2).
     ticket_price: MoneyString = Field(ge=0, max_digits=10, decimal_places=2)
 

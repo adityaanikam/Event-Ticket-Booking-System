@@ -7,11 +7,17 @@ from app.clock import Clock, SystemClock
 from app.config import Settings, get_settings
 from app.db import make_engine, make_session_factory
 
+MIN_JWT_SECRET_BYTES = 32  # D-64: the key length HS256 expects
+
 
 def create_app(settings: Settings | None = None, clock: Clock | None = None) -> FastAPI:
     settings = settings or get_settings()
-    if settings.jwt_secret is None or not settings.jwt_secret.get_secret_value():
-        raise RuntimeError("JWT_SECRET must be set (see backend/.env.example).")
+    secret = settings.jwt_secret.get_secret_value() if settings.jwt_secret else ""
+    if len(secret.encode("utf-8")) < MIN_JWT_SECRET_BYTES:
+        raise RuntimeError(
+            f"JWT_SECRET must be set to at least {MIN_JWT_SECRET_BYTES} bytes "
+            "(see backend/.env.example)."
+        )
 
     app = FastAPI(title="Event Ticket Booking API")
     app.state.settings = settings

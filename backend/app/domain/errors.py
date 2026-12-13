@@ -22,6 +22,10 @@ class InvertedRangeError(Exception):
     """A search range has its lower bound above its upper bound (D-16)."""
 
 
+class UnsearchableTextError(Exception):
+    """A search filter holds a character that stored text can never contain (D-69)."""
+
+
 class EventNotFoundError(Exception):
     """No event has this id."""
 
@@ -40,6 +44,14 @@ class InvalidTicketCountError(Exception):
 
 class InsufficientSeatsError(Exception):
     """More tickets were requested than seats are available (D-32)."""
+
+
+class TotalPriceTooLargeError(Exception):
+    """The total price does not fit NUMERIC(10,2) (D-53)."""
+
+
+class TooManySeatsError(Exception):
+    """Adding these seats would take the event past the largest count that can be stored."""
 
 
 class BookingAlreadyCancelledError(Exception):

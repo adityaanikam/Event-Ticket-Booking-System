@@ -8,6 +8,7 @@ import { AdminEventsPage } from './pages/AdminEventsPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
 import { MyBookingsPage } from './pages/MyBookingsPage'
+import { NotFoundPage } from './pages/NotFoundPage'
 import { RegisterPage } from './pages/RegisterPage'
 
 // On the route, not in LoginPage: a signed-in user has nothing to do on /login (UI-264).
@@ -54,6 +55,7 @@ export function App() {
               }
             />
           </Route>
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </div>
     </SessionProvider>

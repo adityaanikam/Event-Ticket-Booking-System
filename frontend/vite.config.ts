@@ -12,5 +12,10 @@ export default defineConfig({
     // Date formatting must not depend on the machine running the tests.
     env: { TZ: 'Asia/Kolkata' },
     restoreMocks: true,
+    // Every source file counts, including ones no test imports.
+    coverage: {
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/test/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.d.ts'],
+    },
   },
 })

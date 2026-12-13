@@ -1,15 +1,17 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_BCRYPT_ROUNDS = 12  # bcrypt's own default cost; production keeps it
+ENV_FILE = Path(__file__).resolve().parent.parent / ".env"  # backend/.env (D-66)
 
 
 class Settings(BaseSettings):
     """Settings read from environment variables, or from backend/.env when present."""
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(env_file=ENV_FILE, env_file_encoding="utf-8", extra="ignore")
 
     database_url: str = "postgresql+psycopg://tickets:tickets@localhost:5432/tickets"
     test_database_url: str = "postgresql+psycopg://tickets:tickets@localhost:5433/tickets_test"

@@ -50,6 +50,32 @@ def test_BKG_16_failed_booking_insert_rolls_back_seat_decrement(
         assert session.scalar(select(func.count()).select_from(Booking)) == 0
 
 
+def test_BKG_16_failed_booking_leaves_no_open_transaction(
+    committed_db: sessionmaker[Session], clock: FixedClock
+):
+    with committed_db() as session:
+        event = create_event(
+            session,
+            clock,
+            NewEvent(
+                event_code="ROCK-01",
+                name="Rock Night",
+                venue="City Arena",
+                category="concert",
+                starts_at=clock.now() + timedelta(days=10),
+                ticket_price=Decimal("19.99"),
+                seats_available=100,
+            ),
+        )
+
+    with committed_db() as session:
+        with pytest.raises(IntegrityError):
+            book_tickets(session, clock, uuid.uuid4(), event.id, tickets=2)
+
+        # Checked before the session closes: closing would undo the seats and hide the difference.
+        assert not session.in_transaction()
+
+
 MAX_INTEGER = 2_147_483_647  # PostgreSQL INTEGER, the type of seats_available
 
 

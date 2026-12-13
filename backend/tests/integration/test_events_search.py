@@ -237,3 +237,48 @@ def test_EVT_40_malformed_filter_is_rejected(client, user_headers, create_event,
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
     assert found_codes(client.get("/api/events", headers=user_headers)) == ["GIG"]
+
+
+@pytest.mark.parametrize("field", ["name", "venue", "category"])
+@pytest.mark.parametrize("blank", ["", "   "], ids=["empty", "spaces"])
+def test_EVT_44_blank_text_filter_is_ignored(client, user_headers, create_event, field, blank):
+    create_event("GIG", "Rock Night", days=1)
+    create_event("MATCH", "Cup Final", days=2, category="sports")
+
+    response = search(client, user_headers, **{field: blank})
+
+    assert found_codes(response) == ["GIG", "MATCH"]
+
+
+@pytest.mark.parametrize(
+    ("field", "term"),
+    [("name", "  rock  "), ("venue", "  arena  "), ("category", "  concert  ")],
+    ids=["name", "venue", "category"],
+)
+def test_EVT_44_text_filter_is_trimmed(client, user_headers, create_event, field, term):
+    create_event("GIG", "Rock Night", days=1)
+    create_event("MATCH", "Cup Final", days=2, venue="Riverside Park", category="sports")
+
+    response = search(client, user_headers, **{field: term})
+
+    assert found_codes(response) == ["GIG"]
+
+
+@pytest.mark.parametrize("field", ["name", "venue", "category"])
+def test_EVT_46_nul_character_in_a_text_filter_is_rejected(
+    client_showing_500s, user_headers, field
+):
+    response = search(client_showing_500s, user_headers, **{field: "ab\u0000cd"})
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+def test_EVT_45_date_to_on_the_last_calendar_day_returns_events(
+    client_showing_500s, user_headers, create_event
+):
+    create_event("ROCK", "Rock Night", days=1)
+
+    response = search(client_showing_500s, user_headers, date_to="9999-12-31")
+
+    assert found_codes(response) == ["ROCK"]

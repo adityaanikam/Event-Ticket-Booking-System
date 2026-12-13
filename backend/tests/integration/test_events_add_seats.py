@@ -3,6 +3,7 @@ from datetime import timedelta
 from functools import partial
 
 import pytest
+from sqlalchemy import text
 
 from tests.integration.stored_state import stored_seats
 
@@ -107,6 +108,26 @@ def test_EVT_74_add_seats_above_limit_is_rejected(
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
     assert stored_seats(db, event["id"]) == event["seats_available"]
+
+
+MAX_INTEGER = 2_147_483_647  # PostgreSQL INTEGER, the type of seats_available
+
+
+def test_EVT_77_add_seats_past_the_database_maximum_is_rejected(
+    client_showing_500s, admin_headers, db, event
+):
+    # The API cannot create an event this full, so set the count directly.
+    db.execute(
+        text("UPDATE events SET seats_available = :seats WHERE id = :id"),
+        {"seats": MAX_INTEGER, "id": event["id"]},
+    )
+    db.commit()
+
+    response = add_seats(client_showing_500s, admin_headers, event["id"], {"seats": 1})
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert stored_seats(db, event["id"]) == MAX_INTEGER
 
 
 def test_EVT_75_add_seats_reopens_sold_out_event(

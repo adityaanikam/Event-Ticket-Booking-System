@@ -394,13 +394,72 @@ The backend has no cap: `BookingRequest.tickets` is `StrictInt` with `ge=1` and 
 - **B. Add a UI-only cap (e.g. 10).**
 - **Trade-off:** A matches the backend; B would block bookings the backend allows.
 - **Decision:** A — the maximum is `seats_available` (2026-12-12)
-- **Note:** D-53 (total price above `NUMERIC(10,2)` gives `422`) is decided but not implemented yet (deferred to the project-wide review). Until it is, a very large ticket count at a very high price can return `500 INTERNAL_ERROR`. How the UI shows it: see D-62.
+- **Note:** a total price above `NUMERIC(10,2)` returns `422 VALIDATION_ERROR` (D-53, BKG-22).
 
 ### D-62 What does the UI show for `INTERNAL_ERROR`? (replaces the `INTERNAL_ERROR` note under D-61)
 - **A. Its own fixed message, never the server's text:** "Something went wrong on our side. Please try again in a moment."
 - **B. The server's `message`, like any other code.**
 - **Trade-off:** A guarantees nothing internal reaches the user even if the backend's generic message regresses; B relies on API-02 alone.
 - **Decision:** A — a fixed UI message; the server's text is never shown for `INTERNAL_ERROR` (2026-12-12)
+
+### D-63 What does a blank text filter mean?
+- **A. `name`, `venue` and `category` are trimmed; a filter that is then empty is ignored.** Matches what the filter form already sends (UI-196).
+- **B. Compare the text exactly as sent.**
+- **Trade-off:** A treats surrounding spaces as noise, as create and update do (D-54); B returns nothing for `category=` while `name=` returns everything.
+- **Decision:** A — trimmed; blank means no filter (2026-12-13)
+
+### D-64 How short may the JWT secret be?
+- **A. At least 32 bytes (UTF-8), checked when the app starts.** The key length HS256 expects (RFC 7518).
+- **B. Any non-empty value.**
+- **Trade-off:** A stops a guessable secret from reaching a running system; B is easier for a quick local start.
+- **Decision:** A — at least 32 bytes, otherwise the app does not start (2026-12-13)
+
+### D-65 Should login take as long for an unknown email?
+- **A. Yes: check the password against a dummy hash of the same cost.**
+- **B. No, answer at once.**
+- **Trade-off:** A stops response times showing which emails are registered; B is cheaper. Registration still reveals this through `EMAIL_TAKEN` (AUTH-04), so A closes only the login route.
+- **Decision:** A (2026-12-13)
+
+### D-66 Which `.env` file does the backend read?
+- **A. Always `backend/.env`, found from the code's own location.**
+- **B. The `.env` in whatever folder the process starts in.**
+- **Trade-off:** A behaves the same from any folder; B allows a different file per folder but can silently load the wrong one or none.
+- **Decision:** A (2026-12-13)
+
+### D-67 How late may an event start?
+An offset can push a year-9999 value into year 10000 in UTC. PostgreSQL stores it, but it cannot be read back, so the event list fails for everyone.
+- **A. Reject a start after year 9999 in UTC with `422 VALIDATION_ERROR`.**
+- **B. Set a much earlier business limit, e.g. a few years ahead.**
+- **Trade-off:** A blocks only values the system cannot handle; B also catches typos but invents a rule the brief does not have.
+- **Decision:** A (2026-12-13)
+
+### D-68 What does login answer to a password that cannot be encoded?
+A lone surrogate such as `\ud800` is valid in a JSON string but has no UTF-8 form.
+- **A. `401 INVALID_CREDENTIALS`, as for a password over 72 bytes (D-50).**
+- **B. `422 VALIDATION_ERROR`, as register answers.**
+- **Trade-off:** A keeps login from revealing any password rule; B is consistent with register.
+- **Decision:** A (2026-12-13)
+
+### D-69 What happens to a NUL character in text?
+PostgreSQL text cannot store it.
+- **A. Reject with `422 VALIDATION_ERROR`, in event fields and search filters.**
+- **B. Remove it and carry on.**
+- **Trade-off:** A tells the client its input is wrong; B stores something other than what was sent.
+- **Decision:** A (2026-12-13)
+
+### D-70 What does `date_to=9999-12-31` return?
+`date_to` is inclusive, and there is no day after this one to use as the upper bound.
+- **A. Return the matching events: the date is valid and nothing can be later.**
+- **B. Reject it with `422 VALIDATION_ERROR`.**
+- **Trade-off:** A honours the inclusive rule for every valid date; B is simpler but refuses a valid input.
+- **Decision:** A (2026-12-13)
+
+### D-71 What does the UI show for an unknown URL?
+Without a catch-all route the page is blank.
+- **A. A "Page not found" page with a link home.**
+- **B. Redirect to `/`.**
+- **Trade-off:** A tells the user the address is wrong; B hides the mistake but never leaves them stuck.
+- **Decision:** A (2026-12-13)
 
 ---
 

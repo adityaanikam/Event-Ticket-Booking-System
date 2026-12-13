@@ -1,4 +1,5 @@
-import type { SubmitEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
+import { validateFilters } from '../domain/filters'
 import { formStyles } from './formStyles'
 
 export type SearchFilters = {
@@ -44,13 +45,20 @@ function filledFilters(form: HTMLFormElement): SearchFilters {
 }
 
 export function EventFilters({ onSearch, pending = false }: EventFiltersProps) {
+  const [rangeError, setRangeError] = useState<string | null>(null)
+
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     // A submit event can be fired even while the button is disabled.
     if (pending) {
       return
     }
-    onSearch(filledFilters(event.currentTarget))
+    const filters = filledFilters(event.currentTarget)
+    const error = validateFilters(filters)
+    setRangeError(error)
+    if (error === null) {
+      onSearch(filters)
+    }
   }
 
   return (
@@ -59,6 +67,7 @@ export function EventFilters({ onSearch, pending = false }: EventFiltersProps) {
         className="grid gap-4 rounded-lg border border-grey bg-paper p-4 sm:grid-cols-2 sm:p-6"
         onSubmit={handleSubmit}
         onReset={() => {
+          setRangeError(null)
           onSearch({})
         }}
       >
@@ -74,6 +83,11 @@ export function EventFilters({ onSearch, pending = false }: EventFiltersProps) {
         </fieldset>
         <Field label="Minimum price" name="min_price" type="number" />
         <Field label="Maximum price" name="max_price" type="number" />
+        {rangeError !== null && (
+          <p role="alert" className={`${formStyles.notice} sm:col-span-2`}>
+            {rangeError}
+          </p>
+        )}
         <div className="flex gap-3 sm:col-span-2">
           <button className={formStyles.button} type="submit" disabled={pending}>
             Search

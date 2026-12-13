@@ -2,7 +2,12 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 
-from app.domain.errors import EventAlreadyStartedError, EventInPastError, InvertedRangeError
+from app.domain.errors import (
+    EventAlreadyStartedError,
+    EventInPastError,
+    InvertedRangeError,
+    UnsearchableTextError,
+)
 
 
 def normalise_event_code(code: str) -> str:
@@ -53,7 +58,16 @@ class EventFilters:
     max_price: Decimal | None = None
 
     def __post_init__(self) -> None:
-        """D-16: an inverted range is rejected rather than silently matching nothing."""
+        """D-63: text is trimmed and a blank filter is dropped.
+        D-16: an inverted range is rejected rather than silently matching nothing.
+        """
+        for field in ("name", "venue", "category"):
+            text = getattr(self, field)
+            if text is not None:
+                if "\x00" in text:
+                    raise UnsearchableTextError  # D-69: the database cannot hold NUL
+                # The dataclass is frozen, so a plain assignment would raise.
+                object.__setattr__(self, field, text.strip() or None)
         if _inverted(self.min_price, self.max_price):
             raise InvertedRangeError("min_price is greater than max_price.")
         if _inverted(self.date_from, self.date_to):
@@ -72,7 +86,10 @@ class EventFilters:
     @property
     def starts_before(self) -> datetime | None:
         """D-16: exclusive upper bound on starts_at."""
-        return None if self.date_to is None else end_of_utc_day(self.date_to)
+        # D-70: the last calendar day has no next day, and nothing can start after it.
+        if self.date_to is None or self.date_to == date.max:
+            return None
+        return end_of_utc_day(self.date_to)
 
 
 def _inverted[T: (Decimal, date)](lower: T | None, upper: T | None) -> bool:

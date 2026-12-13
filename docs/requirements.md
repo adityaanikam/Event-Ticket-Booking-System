@@ -36,6 +36,9 @@ Conventions:
 | AUTH-16 | A non-admin calling any admin-only endpoint gets `403 FORBIDDEN` and nothing changes (create, update, delete, add-seats). | `int: test_AUTH_16_non_admin_cannot_<action>_and_state_is_unchanged` |
 | AUTH-17 | The token identifies the user and whether they are an admin so the frontend can display admin UI (D-04). | `int: test_AUTH_17_token_identifies_user_and_role` |
 | AUTH-18 | The `seed_admin` command creates an admin user (D-03); running it again for an existing email creates no duplicate, makes that user an admin and keeps their password. | `int: test_AUTH_18_seed_admin_creates_admin_user`, `int: test_AUTH_18_running_seed_admin_twice_creates_no_duplicate`, `int: test_AUTH_18_seed_admin_promotes_existing_user_and_keeps_password` |
+| AUTH-19 | The app refuses to start when `JWT_SECRET` is shorter than 32 bytes (D-64). | `int: test_AUTH_19_app_refuses_to_start_with_a_secret_under_32_bytes` |
+| AUTH-20 | Logging in with an unknown email does one bcrypt check at the configured cost, as a wrong password does, so the response time does not show which emails exist (D-65). | `int: test_AUTH_20_unknown_email_costs_one_password_check` |
+| AUTH-21 | A login password containing a lone UTF-16 surrogate, which cannot be encoded as UTF-8, returns `401 INVALID_CREDENTIALS`, for a known or unknown email (D-68). | `int: test_AUTH_21_password_with_a_lone_surrogate_is_invalid_credentials` |
 
 ## 2. Events: create (EVT-01 to EVT-14)
 
@@ -55,6 +58,8 @@ Conventions:
 | EVT-12 | A price with more than 2 decimal places or above `NUMERIC(10,2)` returns `422 VALIDATION_ERROR`; prices use exact decimals, never floats (D-38). | `int: test_EVT_12_price_with_too_many_decimals_is_rejected` |
 | EVT-13 | Seats must be a `StrictInt` `>= 0`: `true`, `false`, `1.5`, `"2"`, `null`, and negative numbers return `422 VALIDATION_ERROR` (D-20). | `int: test_EVT_13_non_integer_or_negative_seats_are_rejected` |
 | EVT-14 | Field length limits (code, name, venue, category) are enforced with `422 VALIDATION_ERROR` (D-17, D-18). | `int: test_EVT_14_overlong_text_fields_are_rejected` |
+| EVT-15 | Creating or updating an event with a start that falls after year 9999 in UTC returns `422 VALIDATION_ERROR`; nothing is stored or changed (D-67). | `int: test_EVT_15_create_with_a_start_past_year_9999_is_rejected_and_nothing_is_stored`, `int: test_EVT_15_update_to_a_start_past_year_9999_is_rejected_and_the_event_is_unchanged` |
+| EVT-16 | A NUL character in `event_code`, `name`, `venue` or `category` returns `422 VALIDATION_ERROR` on create and update; nothing is stored or changed (D-69). | `int: test_EVT_16_create_with_a_nul_character_is_rejected_and_nothing_is_stored`, `int: test_EVT_16_update_with_a_nul_character_is_rejected_and_the_event_is_unchanged` |
 
 ## 3. Events: list upcoming (EVT-20 to EVT-26)
 
@@ -86,6 +91,9 @@ Conventions:
 | EVT-41 | `%` and `_` in text filters match literally, not as SQL wildcards. | `int: test_EVT_41_like_wildcards_are_matched_literally` |
 | EVT-42 | No matches returns `200` with an empty list. | `int: test_EVT_42_no_match_returns_empty_list` |
 | EVT-43 | Text filters are passed to the database as bound parameters, so input such as `'; DROP TABLE events; --` is matched as plain text and never executed. | `int: test_EVT_43_sql_in_text_filters_is_plain_text` |
+| EVT-44 | A blank (empty or whitespace-only) `name`, `venue` or `category` filter is ignored, and surrounding spaces are trimmed before matching (D-63). | `int: test_EVT_44_blank_text_filter_is_ignored`, `int: test_EVT_44_text_filter_is_trimmed` |
+| EVT-45 | `date_to=9999-12-31`, the last calendar day, is accepted and returns the matching events (D-70). | `int: test_EVT_45_date_to_on_the_last_calendar_day_returns_events` |
+| EVT-46 | A NUL character in the `name`, `venue` or `category` filter returns `422 VALIDATION_ERROR` (D-69). | `int: test_EVT_46_nul_character_in_a_text_filter_is_rejected` |
 
 ## 5. Events: update (EVT-50 to EVT-60)
 
@@ -123,6 +131,7 @@ Conventions:
 | EVT-74 | Adding seats above the configured upper limit per request returns `422 VALIDATION_ERROR` (D-27). | `int: test_EVT_74_add_seats_above_limit_is_rejected` |
 | EVT-75 | Adding seats to a sold-out upcoming event makes it bookable again. | `int: test_EVT_75_add_seats_reopens_sold_out_event` |
 | EVT-76 | Concurrent add-seats and bookings never lose an update (`final_seats = initial + added - booked`) (D-36). | `conc: test_EVT_76_add_seats_and_bookings_in_parallel_lose_no_update` |
+| EVT-77 | Adding seats that would take `seats_available` above the database integer maximum (2,147,483,647) returns `422 VALIDATION_ERROR` with seats unchanged. | `int: test_EVT_77_add_seats_past_the_database_maximum_is_rejected` |
 
 ## 8. Bookings: book tickets (BKG)
 
@@ -143,12 +152,14 @@ Conventions:
 | BKG-13 | When an event is both started and has insufficient seats, `409 EVENT_ALREADY_STARTED` is returned first (D-31). | `int: test_BKG_13_error_precedence_started_vs_insufficient_seats` |
 | BKG-14 | Booking an unknown event id returns `404 NOT_FOUND` with no booking stored. | `int: test_BKG_14_booking_unknown_event_returns_404` |
 | BKG-15 | Booking without a valid token returns `401 UNAUTHORIZED`. | `int: test_BKG_15_booking_requires_authentication` |
-| BKG-16 | Seat decrement and booking insert run in one transaction; if booking insert fails, seat decrement rolls back (D-36). | `int: test_BKG_16_failed_booking_insert_rolls_back_seat_decrement` |
+| BKG-16 | Seat decrement and booking insert run in one transaction; if booking insert fails, seat decrement rolls back (D-36). | `int: test_BKG_16_failed_booking_insert_rolls_back_seat_decrement`, `int: test_BKG_16_failed_booking_leaves_no_open_transaction` |
 | BKG-17 | Concurrent bookings on the last seats never oversell; `seats_available >= 0` and booked + remaining = initial seats (D-36). | `conc: test_BKG_17_parallel_bookings_never_oversell` |
 | BKG-18 | Database check constraints reject `seats_available < 0` and `tickets < 1`. | `int: test_BKG_18_database_constraints_reject_negative_seats_and_tickets` |
 | BKG-19 | Any `StrictInt` `>= 1` up to available seats is permitted without an artificial per-booking cap (D-29). | `int: test_BKG_19_no_artificial_ticket_cap_beyond_available_seats` |
 | BKG-20 | A user can book the same event more than once as separate bookings (D-30). | `int: test_BKG_20_repeat_booking_by_same_user_succeeds` |
 | BKG-21 | An authenticated admin user can book tickets just like any user (D-28). | `int: test_BKG_21_admin_can_book_tickets` |
+| BKG-22 | A booking whose total price does not fit `NUMERIC(10,2)` returns `422 VALIDATION_ERROR` with seats unchanged and no booking stored (D-53). | `int: test_BKG_22_total_price_too_large_is_rejected_and_nothing_changes` |
+| BKG-23 | A ticket count above the database integer maximum (2,147,483,647) is refused like any other shortage: `409 INSUFFICIENT_SEATS`, or `404 NOT_FOUND` for an unknown event, with state unchanged (D-31, D-32). | `int: test_BKG_23_huge_ticket_count_is_insufficient_seats_and_nothing_changes`, `int: test_BKG_23_huge_ticket_count_for_unknown_event_returns_404` |
 
 ## 9. Bookings: my bookings (BKG-30 to BKG-36)
 
@@ -191,6 +202,7 @@ Conventions:
 | API-05 | A malformed id in a path parameter returns `422 VALIDATION_ERROR` (or `404 NOT_FOUND` per D-39). | `int: test_API_05_malformed_path_id` |
 | API-06 | Disallowed/unknown fields in request bodies are rejected with `422 VALIDATION_ERROR` (D-23). | `int: test_API_06_unknown_body_fields` |
 | API-07 | `GET /api/health` returns `200` with `{"status": "ok"}`, needs no token, and does not touch the database. | `int: test_API_07_health_returns_ok` |
+| API-08 | Settings are read from `backend/.env` whatever folder the app is started from; a `.env` in that folder is not loaded (D-66). | `int: test_API_08_env_file_in_the_current_folder_is_not_loaded` |
 
 ### CORS (D-48)
 
@@ -268,7 +280,7 @@ Conventions:
 | UI-10 | Dashboard renders upcoming event cards with name, venue, category, date/time, price, and available seats. | `fe: DashboardPage › renders event cards with all details` |
 | UI-11 | Dashboard provides loading, empty ("No upcoming events"), and error (with retry) states. | `fe: DashboardPage › shows loading, empty and error states` |
 | UI-12 | Event filters send selected `name`, `venue`, `category`, `date_from`/`date_to`, and `min_price`/`max_price` params to search. | `fe: EventFilters › sends selected filters to search API` |
-| UI-13 | Filter form rejects inverted date or price ranges before calling the API (D-16). | `fe-unit: validateFilters › rejects inverted date and price ranges` |
+| UI-13 | Filter form rejects inverted date or price ranges before calling the API (D-16). | `fe-unit: validateFilters › rejects inverted date and price ranges`, `fe: EventFilters › shows the range error and does not search` |
 | UI-14 | Clearing filters resets inputs and reloads upcoming events. | `fe: EventFilters › clear resets to full list` |
 | UI-15 | `canBook(event, now)` returns `false` when `seats_available <= 0` or `now >= starts_at`, and `true` otherwise (D-10). | `fe-unit: canBook › sold out / started / bookable` |
 | UI-16 | Book button is disabled and shows "Sold out" or "Started" when `canBook` is `false`. | `fe: EventCard › disables Book when sold out or started` |
@@ -611,6 +623,7 @@ Landmarks (UI-179), field labels (UI-52) and dialog focus (UI-75 to UI-77) are c
 | UI-267 | The redirect of UI-264 replaces the history entry, so Back does not return to `/login` and bounce forward again. | `fe: App › the /login redirect replaces the history entry` |
 | UI-268 | The focus move of UI-265 happens only when focus was lost: if the user has moved to another control before the delete is answered, focus stays there. | `fe: AdminEventsPage › a late delete does not steal focus` |
 | UI-269 | When the reload after a cancel takes the booking out of the shown list (the "Confirmed" filter), focus moves to the "My bookings" heading instead of being lost with the removed booking. | `fe: MyBookingsPage › focus moves to the page heading when the cancelled booking leaves the list` |
+| UI-270 | An unknown URL shows a "Page not found" heading and a "Go to the home page" link to `/`, signed in or not (D-71). | `fe: App › unknown URL shows Page not found` |
 
 ## 14. Process and deliverables (checked by review, not by code)
 
