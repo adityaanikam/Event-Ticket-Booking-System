@@ -2,6 +2,7 @@
 
 Every AI session used on this assessment, in order. The transcripts in this folder are unedited
 exports. Only personal details (phone, email, local file paths) have been redacted.
+The resume I attached to the Gemini planning chat has been removed, and a marker shows where it was.
 This index is the only file in prompts/ that I wrote by hand, apart from rows 8 to 14, which Claude Code drafted.
 
 | # | Date | Tool | Purpose | File or share link | Saved? |
