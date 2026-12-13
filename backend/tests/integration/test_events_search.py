@@ -272,3 +272,13 @@ def test_EVT_46_nul_character_in_a_text_filter_is_rejected(
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+def test_EVT_45_date_to_on_the_last_calendar_day_returns_events(
+    client_showing_500s, user_headers, create_event
+):
+    create_event("ROCK", "Rock Night", days=1)
+
+    response = search(client_showing_500s, user_headers, date_to="9999-12-31")
+
+    assert found_codes(response) == ["ROCK"]

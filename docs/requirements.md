@@ -92,6 +92,7 @@ Conventions:
 | EVT-42 | No matches returns `200` with an empty list. | `int: test_EVT_42_no_match_returns_empty_list` |
 | EVT-43 | Text filters are passed to the database as bound parameters, so input such as `'; DROP TABLE events; --` is matched as plain text and never executed. | `int: test_EVT_43_sql_in_text_filters_is_plain_text` |
 | EVT-44 | A blank (empty or whitespace-only) `name`, `venue` or `category` filter is ignored, and surrounding spaces are trimmed before matching (D-63). | `int: test_EVT_44_blank_text_filter_is_ignored`, `int: test_EVT_44_text_filter_is_trimmed` |
+| EVT-45 | `date_to=9999-12-31`, the last calendar day, is accepted and returns the matching events (D-70). | `int: test_EVT_45_date_to_on_the_last_calendar_day_returns_events` |
 | EVT-46 | A NUL character in the `name`, `venue` or `category` filter returns `422 VALIDATION_ERROR` (D-69). | `int: test_EVT_46_nul_character_in_a_text_filter_is_rejected` |
 
 ## 5. Events: update (EVT-50 to EVT-60)

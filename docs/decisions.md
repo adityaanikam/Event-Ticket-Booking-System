@@ -447,6 +447,13 @@ PostgreSQL text cannot store it.
 - **Trade-off:** A tells the client its input is wrong; B stores something other than what was sent.
 - **Decision:** A (2026-12-13)
 
+### D-70 What does `date_to=9999-12-31` return?
+`date_to` is inclusive, and there is no day after this one to use as the upper bound.
+- **A. Return the matching events: the date is valid and nothing can be later.**
+- **B. Reject it with `422 VALIDATION_ERROR`.**
+- **Trade-off:** A honours the inclusive rule for every valid date; B is simpler but refuses a valid input.
+- **Decision:** A (2026-12-13)
+
 ---
 
 ## Error codes
