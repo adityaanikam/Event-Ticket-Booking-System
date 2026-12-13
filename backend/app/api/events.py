@@ -1,11 +1,12 @@
 import uuid
 from dataclasses import fields
-from datetime import UTC
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response, status
 from pydantic import (
+    AfterValidator,
     AwareDatetime,
     BaseModel,
     BeforeValidator,
@@ -46,6 +47,18 @@ def trimmed_text(max_length: int):
     ]
 
 
+def _readable_in_utc(value: datetime) -> datetime:
+    # D-67: PostgreSQL would store year 10000, which Python cannot read back.
+    try:
+        value.astimezone(UTC)
+    except OverflowError as error:
+        raise ValueError("must not be after year 9999 in UTC") from error
+    return value
+
+
+StartTime = Annotated[AwareDatetime, AfterValidator(_readable_in_utc)]
+
+
 def _sent_as_string(value: object) -> object:
     if not isinstance(value, str):
         raise ValueError('must be a decimal string, e.g. "19.99"')
@@ -66,7 +79,7 @@ class EventUpdateRequest(BaseModel):
     name: trimmed_text(200)
     venue: trimmed_text(200)
     category: trimmed_text(50)  # D-17
-    starts_at: AwareDatetime  # CLAUDE.md: naive datetimes are rejected
+    starts_at: StartTime  # CLAUDE.md: naive datetimes are rejected
     # D-21: free events allowed. EVT-12: whole cents, and it must fit NUMERIC(10,2).
     ticket_price: MoneyString = Field(ge=0, max_digits=10, decimal_places=2)
 
