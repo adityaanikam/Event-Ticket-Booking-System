@@ -197,6 +197,7 @@ Conventions:
 | API-05 | A malformed id in a path parameter returns `422 VALIDATION_ERROR` (or `404 NOT_FOUND` per D-39). | `int: test_API_05_malformed_path_id` |
 | API-06 | Disallowed/unknown fields in request bodies are rejected with `422 VALIDATION_ERROR` (D-23). | `int: test_API_06_unknown_body_fields` |
 | API-07 | `GET /api/health` returns `200` with `{"status": "ok"}`, needs no token, and does not touch the database. | `int: test_API_07_health_returns_ok` |
+| API-08 | Settings are read from `backend/.env` whatever folder the app is started from; a `.env` in that folder is not loaded (D-66). | `int: test_API_08_env_file_in_the_current_folder_is_not_loaded` |
 
 ### CORS (D-48)
 

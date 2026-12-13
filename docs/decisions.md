@@ -420,6 +420,12 @@ The backend has no cap: `BookingRequest.tickets` is `StrictInt` with `ge=1` and 
 - **Trade-off:** A stops response times showing which emails are registered; B is cheaper. Registration still reveals this through `EMAIL_TAKEN` (AUTH-04), so A closes only the login route.
 - **Decision:** A (2026-12-13)
 
+### D-66 Which `.env` file does the backend read?
+- **A. Always `backend/.env`, found from the code's own location.**
+- **B. The `.env` in whatever folder the process starts in.**
+- **Trade-off:** A behaves the same from any folder; B allows a different file per folder but can silently load the wrong one or none.
+- **Decision:** A (2026-12-13)
+
 ---
 
 ## Error codes
