@@ -27,10 +27,10 @@ def log_in(session: Session, clock: Clock, settings: Settings, email: str, passw
 
 def authenticate(session: Session, clock: Clock, settings: Settings, token: str) -> User:
     """Returns the user a valid access token belongs to. The user must still exist."""
-    claims = decode_access_token(
+    user_id = decode_access_token(
         token, now=clock.now(), secret=settings.jwt_secret.get_secret_value()
     )
-    user = UserRepository(session).get(claims.user_id)
+    user = UserRepository(session).get(user_id)
     if user is None:
         raise NotAuthenticatedError
     return user
