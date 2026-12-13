@@ -298,8 +298,8 @@ also give me full stratergy from start to end i want compare it with other start
 \begin{document}
 \begin{center}
 {\Large\textbf{Aditya Ravindra Nikam}}\\[2pt]
-Pune, MH | +91 8261991429 |
-\href{mailto:adityanikam9502@gmail.com}{adityanikam9502@gmail.com} |
+Pune, MH | [redacted-phone] |
+\href{mailto:[redacted-email]}{[redacted-email]} |
 \href{https://adityanikam.me/}{Portfolio} |
 \href{https://www.linkedin.com/in/aditya-nikam-a23868250/}{LinkedIn}
 \end{center}
