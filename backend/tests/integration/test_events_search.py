@@ -262,3 +262,13 @@ def test_EVT_44_text_filter_is_trimmed(client, user_headers, create_event, field
     response = search(client, user_headers, **{field: term})
 
     assert found_codes(response) == ["GIG"]
+
+
+@pytest.mark.parametrize("field", ["name", "venue", "category"])
+def test_EVT_46_nul_character_in_a_text_filter_is_rejected(
+    client_showing_500s, user_headers, field
+):
+    response = search(client_showing_500s, user_headers, **{field: "ab\u0000cd"})
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
