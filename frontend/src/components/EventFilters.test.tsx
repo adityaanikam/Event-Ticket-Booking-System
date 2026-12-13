@@ -138,3 +138,57 @@ describe('EventFilters', () => {
     expect(onSearch.mock.calls).toStrictEqual([[{}]])
   })
 })
+
+describe('EventFilters with an inverted range', () => {
+  function alertText() {
+    return screen.queryByRole('alert')?.textContent ?? null
+  }
+
+  it.each([
+    { from: 'From', low: '2027-02-01', to: 'To', high: '2027-01-31', message: '"From" is after "To".' },
+    {
+      from: 'Minimum price',
+      low: '200',
+      to: 'Maximum price',
+      high: '100',
+      message: 'Minimum price is greater than maximum price.',
+    },
+  ])('UI-13 shows "$message" and does not search', async ({ from, low, to, high, message }) => {
+    const { onSearch, user } = renderFilters()
+
+    await user.type(field(from), low)
+    await user.type(field(to), high)
+    await user.click(button('Search'))
+
+    expect(alertText()).toBe(message)
+    expect(onSearch).not.toHaveBeenCalled()
+  })
+
+  async function submitInvertedPrices(user: ReturnType<typeof userEvent.setup>) {
+    await user.type(field('Minimum price'), '200')
+    await user.type(field('Maximum price'), '100')
+    await user.click(button('Search'))
+    expect(alertText()).toBe('Minimum price is greater than maximum price.')
+  }
+
+  it('UI-13 removes the message on Clear', async () => {
+    const { user } = renderFilters()
+    await submitInvertedPrices(user)
+
+    await user.click(button('Clear'))
+
+    expect(alertText()).toBeNull()
+  })
+
+  it('UI-13 removes the message once a valid range is searched', async () => {
+    const { onSearch, user } = renderFilters()
+    await submitInvertedPrices(user)
+
+    await user.clear(field('Maximum price'))
+    await user.type(field('Maximum price'), '300')
+    await user.click(button('Search'))
+
+    expect(alertText()).toBeNull()
+    expect(onSearch.mock.calls).toStrictEqual([[{ min_price: '200', max_price: '300' }]])
+  })
+})
