@@ -126,3 +126,17 @@ def test_AUTH_20_unknown_email_costs_one_password_check(client, monkeypatch):
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "INVALID_CREDENTIALS"
     assert [password_hash[:7] for password_hash in checked_hashes] == [b"$2b$04$"]  # test cost
+
+
+@pytest.mark.parametrize("email", [EMAIL, "nobody@example.com"], ids=["known", "unknown"])
+def test_AUTH_21_password_with_a_lone_surrogate_is_invalid_credentials(client_showing_500s, email):
+    register_and_login(client_showing_500s)
+    # Sent as raw JSON with a \ud800 escape: the client cannot encode the character itself.
+    body = json.dumps({"email": email, "password": "wrong-password\ud800"})
+
+    response = client_showing_500s.post(
+        "/api/auth/login", content=body, headers={"Content-Type": "application/json"}
+    )
+
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "INVALID_CREDENTIALS"

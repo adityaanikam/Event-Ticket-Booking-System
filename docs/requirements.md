@@ -38,6 +38,7 @@ Conventions:
 | AUTH-18 | The `seed_admin` command creates an admin user (D-03); running it again for an existing email creates no duplicate, makes that user an admin and keeps their password. | `int: test_AUTH_18_seed_admin_creates_admin_user`, `int: test_AUTH_18_running_seed_admin_twice_creates_no_duplicate`, `int: test_AUTH_18_seed_admin_promotes_existing_user_and_keeps_password` |
 | AUTH-19 | The app refuses to start when `JWT_SECRET` is shorter than 32 bytes (D-64). | `int: test_AUTH_19_app_refuses_to_start_with_a_secret_under_32_bytes` |
 | AUTH-20 | Logging in with an unknown email does one bcrypt check at the configured cost, as a wrong password does, so the response time does not show which emails exist (D-65). | `int: test_AUTH_20_unknown_email_costs_one_password_check` |
+| AUTH-21 | A login password containing a lone UTF-16 surrogate, which cannot be encoded as UTF-8, returns `401 INVALID_CREDENTIALS`, for a known or unknown email (D-68). | `int: test_AUTH_21_password_with_a_lone_surrogate_is_invalid_credentials` |
 
 ## 2. Events: create (EVT-01 to EVT-14)
 

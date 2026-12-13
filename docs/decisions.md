@@ -433,6 +433,13 @@ An offset can push a year-9999 value into year 10000 in UTC. PostgreSQL stores i
 - **Trade-off:** A blocks only values the system cannot handle; B also catches typos but invents a rule the brief does not have.
 - **Decision:** A (2026-12-13)
 
+### D-68 What does login answer to a password that cannot be encoded?
+A lone surrogate such as `\ud800` is valid in a JSON string but has no UTF-8 form.
+- **A. `401 INVALID_CREDENTIALS`, as for a password over 72 bytes (D-50).**
+- **B. `422 VALIDATION_ERROR`, as register answers.**
+- **Trade-off:** A keeps login from revealing any password rule; B is consistent with register.
+- **Decision:** A (2026-12-13)
+
 ---
 
 ## Error codes
