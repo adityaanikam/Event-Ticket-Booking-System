@@ -86,6 +86,7 @@ Conventions:
 | EVT-41 | `%` and `_` in text filters match literally, not as SQL wildcards. | `int: test_EVT_41_like_wildcards_are_matched_literally` |
 | EVT-42 | No matches returns `200` with an empty list. | `int: test_EVT_42_no_match_returns_empty_list` |
 | EVT-43 | Text filters are passed to the database as bound parameters, so input such as `'; DROP TABLE events; --` is matched as plain text and never executed. | `int: test_EVT_43_sql_in_text_filters_is_plain_text` |
+| EVT-44 | A blank (empty or whitespace-only) `name`, `venue` or `category` filter is ignored, and surrounding spaces are trimmed before matching (D-63). | `int: test_EVT_44_blank_text_filter_is_ignored`, `int: test_EVT_44_text_filter_is_trimmed` |
 
 ## 5. Events: update (EVT-50 to EVT-60)
 

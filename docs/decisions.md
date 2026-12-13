@@ -402,6 +402,12 @@ The backend has no cap: `BookingRequest.tickets` is `StrictInt` with `ge=1` and 
 - **Trade-off:** A guarantees nothing internal reaches the user even if the backend's generic message regresses; B relies on API-02 alone.
 - **Decision:** A — a fixed UI message; the server's text is never shown for `INTERNAL_ERROR` (2026-12-12)
 
+### D-63 What does a blank text filter mean?
+- **A. `name`, `venue` and `category` are trimmed; a filter that is then empty is ignored.** Matches what the filter form already sends (UI-196).
+- **B. Compare the text exactly as sent.**
+- **Trade-off:** A treats surrounding spaces as noise, as create and update do (D-54); B returns nothing for `category=` while `name=` returns everything.
+- **Decision:** A — trimmed; blank means no filter (2026-12-13)
+
 ---
 
 ## Error codes
