@@ -143,7 +143,7 @@ Conventions:
 | BKG-13 | When an event is both started and has insufficient seats, `409 EVENT_ALREADY_STARTED` is returned first (D-31). | `int: test_BKG_13_error_precedence_started_vs_insufficient_seats` |
 | BKG-14 | Booking an unknown event id returns `404 NOT_FOUND` with no booking stored. | `int: test_BKG_14_booking_unknown_event_returns_404` |
 | BKG-15 | Booking without a valid token returns `401 UNAUTHORIZED`. | `int: test_BKG_15_booking_requires_authentication` |
-| BKG-16 | Seat decrement and booking insert run in one transaction; if booking insert fails, seat decrement rolls back (D-36). | `int: test_BKG_16_failed_booking_insert_rolls_back_seat_decrement` |
+| BKG-16 | Seat decrement and booking insert run in one transaction; if booking insert fails, seat decrement rolls back (D-36). | `int: test_BKG_16_failed_booking_insert_rolls_back_seat_decrement`, `int: test_BKG_16_failed_booking_leaves_no_open_transaction` |
 | BKG-17 | Concurrent bookings on the last seats never oversell; `seats_available >= 0` and booked + remaining = initial seats (D-36). | `conc: test_BKG_17_parallel_bookings_never_oversell` |
 | BKG-18 | Database check constraints reject `seats_available < 0` and `tickets < 1`. | `int: test_BKG_18_database_constraints_reject_negative_seats_and_tickets` |
 | BKG-19 | Any `StrictInt` `>= 1` up to available seats is permitted without an artificial per-booking cap (D-29). | `int: test_BKG_19_no_artificial_ticket_cap_beyond_available_seats` |
