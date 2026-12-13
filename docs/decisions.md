@@ -408,6 +408,12 @@ The backend has no cap: `BookingRequest.tickets` is `StrictInt` with `ge=1` and 
 - **Trade-off:** A treats surrounding spaces as noise, as create and update do (D-54); B returns nothing for `category=` while `name=` returns everything.
 - **Decision:** A — trimmed; blank means no filter (2026-12-13)
 
+### D-64 How short may the JWT secret be?
+- **A. At least 32 bytes (UTF-8), checked when the app starts.** The key length HS256 expects (RFC 7518).
+- **B. Any non-empty value.**
+- **Trade-off:** A stops a guessable secret from reaching a running system; B is easier for a quick local start.
+- **Decision:** A — at least 32 bytes, otherwise the app does not start (2026-12-13)
+
 ---
 
 ## Error codes
