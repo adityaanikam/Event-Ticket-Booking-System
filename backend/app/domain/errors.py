@@ -22,6 +22,10 @@ class InvertedRangeError(Exception):
     """A search range has its lower bound above its upper bound (D-16)."""
 
 
+class UnsearchableTextError(Exception):
+    """A search filter holds a character that stored text can never contain (D-69)."""
+
+
 class EventNotFoundError(Exception):
     """No event has this id."""
 

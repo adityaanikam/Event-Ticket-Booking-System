@@ -2,7 +2,12 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 
-from app.domain.errors import EventAlreadyStartedError, EventInPastError, InvertedRangeError
+from app.domain.errors import (
+    EventAlreadyStartedError,
+    EventInPastError,
+    InvertedRangeError,
+    UnsearchableTextError,
+)
 
 
 def normalise_event_code(code: str) -> str:
@@ -59,6 +64,8 @@ class EventFilters:
         for field in ("name", "venue", "category"):
             text = getattr(self, field)
             if text is not None:
+                if "\x00" in text:
+                    raise UnsearchableTextError  # D-69: the database cannot hold NUL
                 # The dataclass is frozen, so a plain assignment would raise.
                 object.__setattr__(self, field, text.strip() or None)
         if _inverted(self.min_price, self.max_price):

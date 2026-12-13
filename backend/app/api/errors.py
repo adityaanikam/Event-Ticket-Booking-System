@@ -22,6 +22,7 @@ from app.domain.errors import (
     NotAuthenticatedError,
     TooManySeatsError,
     TotalPriceTooLargeError,
+    UnsearchableTextError,
 )
 
 # Errors whose response never depends on the request: (status, code, message), as in decisions.md.
@@ -62,6 +63,11 @@ SIMPLE_ERRORS: dict[type[Exception], tuple[int, str, str]] = {
         status.HTTP_422_UNPROCESSABLE_CONTENT,
         "VALIDATION_ERROR",
         "The event cannot hold that many seats.",
+    ),
+    UnsearchableTextError: (
+        status.HTTP_422_UNPROCESSABLE_CONTENT,
+        "VALIDATION_ERROR",
+        "A search filter contains a character that cannot be searched for.",
     ),
     # One message for unknown email and wrong password, so neither is revealed (AUTH-11).
     InvalidCredentialsError: (
