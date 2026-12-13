@@ -440,6 +440,13 @@ A lone surrogate such as `\ud800` is valid in a JSON string but has no UTF-8 for
 - **Trade-off:** A keeps login from revealing any password rule; B is consistent with register.
 - **Decision:** A (2026-12-13)
 
+### D-69 What happens to a NUL character in text?
+PostgreSQL text cannot store it.
+- **A. Reject with `422 VALIDATION_ERROR`, in event fields and search filters.**
+- **B. Remove it and carry on.**
+- **Trade-off:** A tells the client its input is wrong; B stores something other than what was sent.
+- **Decision:** A (2026-12-13)
+
 ---
 
 ## Error codes
