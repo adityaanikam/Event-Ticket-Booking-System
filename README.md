@@ -150,3 +150,45 @@ These are deliberate scope choices; the decision behind each is in [decisions](d
 - **Past events are hidden from everyone**, admins included (D-12).
 - **There is no `GET /api/events/{id}`** yet, although D-42 chose to add it; the edit form is
   filled from the event list.
+
+## My AI Usage
+
+### Tools
+
+- **Planning:** ChatGPT, Gemini, Grok, DeepSeek and Claude (claude.ai), to compare strategies and
+  write a playbook.
+- **Building:** Claude Code, for the RED, GREEN and refactor steps of the backend and frontend.
+- **Finishing:** Claude Code also reviewed the project, drafted documentation including this
+  section, wrote the test report, took the screenshots and redacted the session transcripts.
+
+### How I worked with it
+
+- [CLAUDE.md](CLAUDE.md) sets the rules: one behaviour per cycle, stop after RED, never edit a test
+  to make code pass, never commit. The `/red`, `/green`, `/refactor` and `/review` commands in
+  `.claude/commands/` repeat them at each step.
+- Claude wrote tests and code. I checked that each RED failed for a business reason, read the
+  change and made the commits.
+- Choices the brief did not cover are recorded in [decisions](docs/decisions.md) before they
+  were built.
+
+### Where it went wrong
+
+The full list, with what I did about each, is in [AI notes](docs/ai-notes.md). For example:
+
+- It added an admin check to delete before any test asked for it; I asked for a regression test.
+- Create and update responses echoed the request instead of the stored event. The tests passed, and
+  a later requirement-coverage review found it.
+- It used a CI action tag that does not exist.
+- A mutation check showed a behaviour on the login page that no test required.
+
+### Where the history falls short
+
+- Most AI-assisted commits lack the `Co-authored-by` trailer. Claude Code was used throughout, so
+  read the history as AI-assisted whether or not a commit says so. I did not rewrite pushed history
+  to add the trailers.
+- A few commits hold a test together with its fix, or have a subject that does not match the diff.
+  [AI notes](docs/ai-notes.md) lists the ones I found.
+- Before pushing the last backend fixes, I reordered commits so that the tests for BKG-16, BKG-22
+  and BKG-23 come before their fixes, using a script Claude wrote.
+
+Session transcripts are indexed in [prompts/SESSIONS.md](prompts/SESSIONS.md).
