@@ -53,7 +53,14 @@ class EventFilters:
     max_price: Decimal | None = None
 
     def __post_init__(self) -> None:
-        """D-16: an inverted range is rejected rather than silently matching nothing."""
+        """D-63: text is trimmed and a blank filter is dropped.
+        D-16: an inverted range is rejected rather than silently matching nothing.
+        """
+        for field in ("name", "venue", "category"):
+            text = getattr(self, field)
+            if text is not None:
+                # The dataclass is frozen, so a plain assignment would raise.
+                object.__setattr__(self, field, text.strip() or None)
         if _inverted(self.min_price, self.max_price):
             raise InvertedRangeError("min_price is greater than max_price.")
         if _inverted(self.date_from, self.date_to):
