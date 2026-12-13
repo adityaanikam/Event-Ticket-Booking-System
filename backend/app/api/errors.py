@@ -20,6 +20,7 @@ from app.domain.errors import (
     InvalidCredentialsError,
     InvertedRangeError,
     NotAuthenticatedError,
+    TooManySeatsError,
     TotalPriceTooLargeError,
 )
 
@@ -56,6 +57,11 @@ SIMPLE_ERRORS: dict[type[Exception], tuple[int, str, str]] = {
         status.HTTP_422_UNPROCESSABLE_CONTENT,
         "VALIDATION_ERROR",
         "The total price is too large. Book fewer tickets.",
+    ),
+    TooManySeatsError: (
+        status.HTTP_422_UNPROCESSABLE_CONTENT,
+        "VALIDATION_ERROR",
+        "The event cannot hold that many seats.",
     ),
     # One message for unknown email and wrong password, so neither is revealed (AUTH-11).
     InvalidCredentialsError: (

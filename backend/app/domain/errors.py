@@ -46,6 +46,10 @@ class TotalPriceTooLargeError(Exception):
     """The total price does not fit NUMERIC(10,2) (D-53)."""
 
 
+class TooManySeatsError(Exception):
+    """Adding these seats would take the event past the largest count that can be stored."""
+
+
 class BookingAlreadyCancelledError(Exception):
     """The booking was cancelled before, so it cannot be cancelled again (CAN-07)."""
 

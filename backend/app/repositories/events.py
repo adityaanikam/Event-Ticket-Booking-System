@@ -42,11 +42,16 @@ class EventRepository:
     def add_seats(self, event_id: uuid.UUID, seats: int, now: datetime) -> Event | None:
         """One atomic UPDATE, so concurrent bookings and additions never lose an update (D-36).
 
-        Returns None if no event has this id or the event has started (D-10: now >= starts_at).
+        Returns None if no event has this id, the event has started (D-10: now >= starts_at)
+        or the new count would not fit the column.
         """
         statement = (
             update(Event)
-            .where(Event.id == event_id, Event.starts_at > now)
+            .where(
+                Event.id == event_id,
+                Event.starts_at > now,
+                Event.seats_available <= MAX_INTEGER - seats,
+            )
             .values(seats_available=Event.seats_available + seats)
             .returning(Event)
         )
