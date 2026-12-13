@@ -57,6 +57,7 @@ Conventions:
 | EVT-12 | A price with more than 2 decimal places or above `NUMERIC(10,2)` returns `422 VALIDATION_ERROR`; prices use exact decimals, never floats (D-38). | `int: test_EVT_12_price_with_too_many_decimals_is_rejected` |
 | EVT-13 | Seats must be a `StrictInt` `>= 0`: `true`, `false`, `1.5`, `"2"`, `null`, and negative numbers return `422 VALIDATION_ERROR` (D-20). | `int: test_EVT_13_non_integer_or_negative_seats_are_rejected` |
 | EVT-14 | Field length limits (code, name, venue, category) are enforced with `422 VALIDATION_ERROR` (D-17, D-18). | `int: test_EVT_14_overlong_text_fields_are_rejected` |
+| EVT-15 | Creating or updating an event with a start that falls after year 9999 in UTC returns `422 VALIDATION_ERROR`; nothing is stored or changed (D-67). | `int: test_EVT_15_create_with_a_start_past_year_9999_is_rejected_and_nothing_is_stored`, `int: test_EVT_15_update_to_a_start_past_year_9999_is_rejected_and_the_event_is_unchanged` |
 
 ## 3. Events: list upcoming (EVT-20 to EVT-26)
 

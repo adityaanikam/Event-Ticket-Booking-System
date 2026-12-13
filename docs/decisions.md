@@ -426,6 +426,13 @@ The backend has no cap: `BookingRequest.tickets` is `StrictInt` with `ge=1` and 
 - **Trade-off:** A behaves the same from any folder; B allows a different file per folder but can silently load the wrong one or none.
 - **Decision:** A (2026-12-13)
 
+### D-67 How late may an event start?
+An offset can push a year-9999 value into year 10000 in UTC. PostgreSQL stores it, but it cannot be read back, so the event list fails for everyone.
+- **A. Reject a start after year 9999 in UTC with `422 VALIDATION_ERROR`.**
+- **B. Set a much earlier business limit, e.g. a few years ahead.**
+- **Trade-off:** A blocks only values the system cannot handle; B also catches typos but invents a rule the brief does not have.
+- **Decision:** A (2026-12-13)
+
 ---
 
 ## Error codes
