@@ -414,6 +414,12 @@ The backend has no cap: `BookingRequest.tickets` is `StrictInt` with `ge=1` and 
 - **Trade-off:** A stops a guessable secret from reaching a running system; B is easier for a quick local start.
 - **Decision:** A — at least 32 bytes, otherwise the app does not start (2026-12-13)
 
+### D-65 Should login take as long for an unknown email?
+- **A. Yes: check the password against a dummy hash of the same cost.**
+- **B. No, answer at once.**
+- **Trade-off:** A stops response times showing which emails are registered; B is cheaper. Registration still reveals this through `EMAIL_TAKEN` (AUTH-04), so A closes only the login route.
+- **Decision:** A (2026-12-13)
+
 ---
 
 ## Error codes

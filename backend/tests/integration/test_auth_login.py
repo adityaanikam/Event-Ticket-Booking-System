@@ -2,6 +2,7 @@ import base64
 import json
 from datetime import timedelta
 
+import bcrypt
 import pytest
 
 from app.clock import FixedClock
@@ -107,3 +108,21 @@ def test_AUTH_10_a_72_byte_password_logs_in_but_one_more_byte_does_not(client_sh
         401,
         "INVALID_CREDENTIALS",
     )
+
+
+def test_AUTH_20_unknown_email_costs_one_password_check(client, monkeypatch):
+    # Without it an unknown email answers far sooner than a wrong password (D-65).
+    checked_hashes = []
+    real_checkpw = bcrypt.checkpw
+
+    def recording_checkpw(password: bytes, password_hash: bytes) -> bool:
+        checked_hashes.append(password_hash)
+        return real_checkpw(password, password_hash)
+
+    monkeypatch.setattr(bcrypt, "checkpw", recording_checkpw)
+
+    response = login(client, "nobody@example.com", PASSWORD)
+
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "INVALID_CREDENTIALS"
+    assert [password_hash[:7] for password_hash in checked_hashes] == [b"$2b$04$"]  # test cost
