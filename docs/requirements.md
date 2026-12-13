@@ -123,6 +123,7 @@ Conventions:
 | EVT-74 | Adding seats above the configured upper limit per request returns `422 VALIDATION_ERROR` (D-27). | `int: test_EVT_74_add_seats_above_limit_is_rejected` |
 | EVT-75 | Adding seats to a sold-out upcoming event makes it bookable again. | `int: test_EVT_75_add_seats_reopens_sold_out_event` |
 | EVT-76 | Concurrent add-seats and bookings never lose an update (`final_seats = initial + added - booked`) (D-36). | `conc: test_EVT_76_add_seats_and_bookings_in_parallel_lose_no_update` |
+| EVT-77 | Adding seats that would take `seats_available` above the database integer maximum (2,147,483,647) returns `422 VALIDATION_ERROR` with seats unchanged. | `int: test_EVT_77_add_seats_past_the_database_maximum_is_rejected` |
 
 ## 8. Bookings: book tickets (BKG)
 
